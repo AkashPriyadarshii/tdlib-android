@@ -851,6 +851,11 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: 13p
 
 /* ---------- Interactive Pipeline & Size Toggle ---------- */
 .neck-row-btn {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  width: 100%;
   cursor: pointer;
   transition: background-color 0.2s var(--ease-snap);
 }

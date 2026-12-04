@@ -99,8 +99,12 @@
   if (gateRows.length && gateLabel && gateCmd) {
     gateRows.forEach(function (row) {
       row.addEventListener('click', function () {
-        gateRows.forEach(function (r) { r.classList.remove('active'); });
+        gateRows.forEach(function (r) {
+          r.classList.remove('active');
+          r.setAttribute('aria-pressed', 'false');
+        });
         row.classList.add('active');
+        row.setAttribute('aria-pressed', 'true');
         gateLabel.textContent = row.getAttribute('data-gate-label') || 'gate';
         gateCmd.textContent = row.getAttribute('data-gate-cmd') || '';
       });

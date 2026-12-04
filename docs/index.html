@@ -179,13 +179,13 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
       <h2 class="sec-h rv">The pipeline is the product.</h2>
       <p class="sec-sub rv">Nothing ships from a developer laptop. Every release passes through the same four deterministic gates before a human ever clicks merge.</p>
       <div class="neck rv">
-        <div class="k neck-row-btn active" data-gate-label="gate 01 · cron 06:00 UTC" data-gate-cmd="curl -sf api.github.com/repos/tdlib/td/contents/CMakeLists.txt | grep VERSION">cron · daily</div>
+        <button type="button" class="k neck-row-btn active" aria-pressed="true" data-gate-label="gate 01 · cron 06:00 UTC" data-gate-cmd="curl -sf api.github.com/repos/tdlib/td/contents/CMakeLists.txt | grep VERSION">cron · daily</button>
         <div class="v"><b>Upstream poll</b><p>A scheduled workflow watches TDLib master daily at 06:00 UTC and triggers on version or TL schema changes.</p></div>
-        <div class="k neck-row-btn" data-gate-label="gate 02 · docker matrix (4 ABIs)" data-gate-cmd="./scripts/build-tdlib.sh arm64-v8a 1.8.71 # + armeabi-v7a, x86_64, x86">docker · 4x</div>
+        <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 02 · docker matrix (4 ABIs)" data-gate-cmd="./scripts/build-tdlib.sh arm64-v8a 1.8.71 # + armeabi-v7a, x86_64, x86">docker · 4x</button>
         <div class="v"><b>Matrix build</b><p>All four native architectures compile in parallel with a pinned NDK r27c and 16 KB page alignment.</p></div>
-        <div class="k neck-row-btn" data-gate-label="gate 03 · readelf -h verification" data-gate-cmd="./scripts/verify-abi-count.sh downloaded_artifacts/ # AArch64, ARM, x86-64, Intel 80386">gate · readelf</div>
+        <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 03 · readelf -h verification" data-gate-cmd="./scripts/verify-abi-count.sh downloaded_artifacts/ # AArch64, ARM, x86-64, Intel 80386">gate · readelf</button>
         <div class="v"><b>Binary verification</b><p>ELF headers are validated with <code>readelf -h</code>, never by file size. Partial ABI sets are rejected immediately.</p></div>
-        <div class="k gate-final neck-row-btn" data-gate-label="gate 04 · maven central publish" data-gate-cmd="./gradlew publishAllPublicationsToMavenCentralRepository # io.github.tdlib-android:0.1.3">PR → merge</div>
+        <button type="button" class="k gate-final neck-row-btn" aria-pressed="false" data-gate-label="gate 04 · maven central publish" data-gate-cmd="./gradlew publishAllPublicationsToMavenCentralRepository # io.github.tdlib-android:0.1.3">PR → merge</button>
         <div class="v gate-final"><b>Human review, then publish</b><p>An automated PR carries the full diff plus SHA-256 checksums. Merging publishes signed AARs straight to Maven Central.</p></div>
       </div>
       <div class="gate-preview" aria-live="polite">
