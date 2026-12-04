@@ -92,34 +92,31 @@ def fetch_scarf_stats():
     core_dl = 0
     ktx_dl = 0
     try:
-        while start_cursor <= end_limit:
-            chunk_end = min(start_cursor + timedelta(days=27), end_limit)
-            url = (
-                f"https://api.scarf.sh/v3/insights/{SCARF_OWNER}/aggregations/export"
-                f"?breakdown=by-total&rollup=daily"
-                f"&start_date={start_cursor.isoformat()}&end_date={chunk_end.isoformat()}"
-            )
-            req = urllib.request.Request(
-                url,
-                headers={
-                    "Authorization": f"Bearer {token}",
-                    "User-Agent": "tdlib-android-metrics-generator"
-                }
-            )
-            with urllib.request.urlopen(req, timeout=15) as res:
-                lines = res.read().decode("utf-8").strip().split("\n")
-                for line in lines:
-                    if not line:
-                        continue
-                    data = json.loads(line)
-                    tot = data.get("total", 0)
-                    art = data.get("artifact_name", "")
-                    total_dl += tot
-                    if "core" in art:
-                        core_dl += tot
-                    elif "ktx" in art:
-                        ktx_dl += tot
-            start_cursor = chunk_end + timedelta(days=1)
+        url = (
+            f"https://api.scarf.sh/v3/insights/{SCARF_OWNER}/aggregations/export"
+            f"?breakdown=by-total&rollup=monthly"
+            f"&start_date={start_cursor.isoformat()}&end_date={end_limit.isoformat()}"
+        )
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "User-Agent": "tdlib-android-metrics-generator"
+            }
+        )
+        with urllib.request.urlopen(req, timeout=15) as res:
+            lines = res.read().decode("utf-8").strip().split("\n")
+            for line in lines:
+                if not line:
+                    continue
+                data = json.loads(line)
+                tot = data.get("total", 0)
+                art = data.get("artifact_name", "")
+                total_dl += tot
+                if "core" in art:
+                    core_dl += tot
+                elif "ktx" in art:
+                    ktx_dl += tot
 
         unique_sources = 0
         try:
