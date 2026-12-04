@@ -97,6 +97,13 @@
   // 4. Scroll-reveal observer (index only, opt-in)
   var reveals = document.querySelectorAll('.rv');
   if (reveals.length) {
+    function revealVisible() {
+      reveals.forEach(function (el) {
+        if (!el.classList.contains('in') && el.getBoundingClientRect().top <= window.innerHeight * 1.05) {
+          el.classList.add('in');
+        }
+      });
+    }
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
@@ -105,8 +112,10 @@
             io.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.12 });
+      }, { threshold: 0.05 });
       reveals.forEach(function (el) { io.observe(el); });
+      window.addEventListener('scroll', revealVisible, { passive: true });
+      revealVisible();
     } else {
       reveals.forEach(function (el) { el.classList.add('in'); });
     }
