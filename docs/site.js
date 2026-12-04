@@ -92,7 +92,58 @@
     }
   }
 
-  // 5. Local static preview routing
+  // 5. Interactive Pipeline Gate Preview
+  var gateRows = document.querySelectorAll('[data-gate-cmd]');
+  var gateLabel = document.getElementById('gate-preview-label');
+  var gateCmd = document.getElementById('gate-preview-cmd');
+  if (gateRows.length && gateLabel && gateCmd) {
+    gateRows.forEach(function (row) {
+      row.addEventListener('click', function () {
+        gateRows.forEach(function (r) { r.classList.remove('active'); });
+        row.classList.add('active');
+        gateLabel.textContent = row.getAttribute('data-gate-label') || 'gate';
+        gateCmd.textContent = row.getAttribute('data-gate-cmd') || '';
+      });
+    });
+  }
+
+  // 6. AAB vs Universal APK Size Toggle
+  var sizeBtns = document.querySelectorAll('[data-size-mode]');
+  var sizeReadout = document.getElementById('size-readout');
+  if (sizeBtns.length && sizeReadout) {
+    sizeBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sizeBtns.forEach(function (b) {
+          b.classList.remove('active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+        sizeReadout.textContent = btn.getAttribute('data-size-text') || '';
+      });
+    });
+  }
+
+  // 7. Cmd+K / '/' Quick-Jump Dialog
+  var cmdDialog = document.getElementById('cmd-dialog');
+  var cmdOpenBtn = document.getElementById('cmd-open');
+  var cmdCloseBtn = document.getElementById('cmd-close');
+  if (cmdDialog) {
+    if (cmdOpenBtn) cmdOpenBtn.addEventListener('click', function () { cmdDialog.showModal(); });
+    if (cmdCloseBtn) cmdCloseBtn.addEventListener('click', function () { cmdDialog.close(); });
+    cmdDialog.addEventListener('click', function (e) {
+      if (e.target === cmdDialog) cmdDialog.close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (cmdDialog.open) cmdDialog.close();
+        else cmdDialog.showModal();
+      }
+    });
+  }
+
+  // 8. Local static preview routing
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') {
     document.querySelectorAll('a[href^="/"]').forEach(function (a) {
       var href = a.getAttribute('href');

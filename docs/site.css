@@ -820,3 +820,165 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: 13p
     transform: translateY(0);
   }
 }
+
+/* ---------- Scroll-Progress Hairline (gsap.com) ---------- */
+.scroll-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--ac);
+  transform-origin: left;
+  transform: scaleX(0);
+  z-index: 200;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-bar {
+      animation: scroll-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+@keyframes scroll-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ---------- Interactive Pipeline & Size Toggle ---------- */
+.neck-row-btn {
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-snap);
+}
+.neck-row-btn:hover,
+.neck-row-btn.active {
+  background: var(--ac-soft);
+}
+.gate-preview {
+  margin-top: 20px;
+  background: var(--inst-bg);
+  border: 1px solid var(--inst-border);
+  border-radius: var(--r-md);
+  padding: 16px 20px;
+  color: var(--inst-ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.gate-preview .gp-label {
+  color: var(--inst-ac);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.size-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  margin-top: 18px;
+}
+.size-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.size-btn.active {
+  background: var(--ink);
+  color: var(--bg);
+}
+.size-readout {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--dim);
+}
+
+/* ---------- Chart Frame & Cmd+K Dialog ---------- */
+.chart-frame {
+  margin-top: 32px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 20px;
+  overflow: hidden;
+}
+.chart-frame img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-sm);
+}
+
+.cmd-trigger {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--mut);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.cmd-trigger:hover { color: var(--ink); border-color: var(--line-strong); }
+
+dialog.cmd-dialog {
+  width: min(520px, 92vw);
+  padding: 0;
+  border: 1px solid var(--inst-border);
+  border-radius: var(--r-md);
+  background: var(--inst-bg);
+  color: var(--inst-ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+dialog.cmd-dialog::backdrop {
+  background: rgba(14, 16, 15, 0.55);
+  backdrop-filter: blur(4px);
+}
+.cmd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--inst-border);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--inst-dim);
+}
+.cmd-list {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.cmd-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  color: var(--inst-ink);
+  text-decoration: none;
+  font-size: 14px;
+}
+.cmd-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--inst-ac);
+}
+.cmd-item span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--inst-mut);
+}
