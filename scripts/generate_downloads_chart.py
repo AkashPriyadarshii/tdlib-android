@@ -86,8 +86,8 @@ def fetch_scarf_stats():
 
     from datetime import date, timedelta
 
-    start_cursor = max(date(2026, 12, 1), end_limit - timedelta(days=27))
     end_limit = datetime.now(timezone.utc).date() - timedelta(days=1)
+    start_cursor = max(date(2026, 12, 1), end_limit - timedelta(days=27))
     total_dl = 0
     core_dl = 0
     ktx_dl = 0
