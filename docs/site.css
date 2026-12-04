@@ -104,8 +104,8 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   height: 72px;
   display: flex;
   align-items: center;
-  background: rgba(249, 249, 246, 0.84);
-  background: color-mix(in oklab, var(--bg) 82%, transparent);
+  background: rgba(249, 249, 246, 0.95);
+  background: color-mix(in oklab, var(--bg) 95%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
@@ -456,7 +456,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 .stats span {
   display: block;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--mut);
 }
 
@@ -815,8 +815,8 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: 13p
 @media (prefers-reduced-motion: no-preference) {
   .js .rv {
     opacity: 0;
-    transform: translateY(14px);
-    transition: opacity 0.65s var(--ease-out), transform 0.65s var(--ease-out);
+    transform: translateY(10px);
+    transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
   }
   .js .rv.in {
     opacity: 1;
@@ -940,7 +940,7 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: 13p
   border-radius: var(--r-pill);
   border: 1px solid var(--line);
   background: var(--panel);
-  color: var(--mut);
+  color: var(--dim);
   font-family: var(--font-mono);
   font-size: 12px;
   cursor: pointer;
