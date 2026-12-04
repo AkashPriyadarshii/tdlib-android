@@ -28,6 +28,9 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
       - name: Wait for Maven Central propagation
         env:
@@ -39,7 +42,7 @@ jobs:
           URL="https://repo1.maven.org/maven2/io/github/tdlib-android/core/$VERSION/core-$VERSION.pom"
           SEARCH_URL="https://search.maven.org/solrsearch/select?q=g:%22io.github.tdlib-android%22+AND+a:%22core%22+AND+v:%22$VERSION%22&rows=1&wt=json"
           echo "Polling Maven Central for $URL..."
-          for i in {1..40}; do
+          for i in {1..60}; do
             STATUS=$(curl -o /dev/null -s -w "%{http_code}\n" "$URL")
             if [ "$STATUS" -eq 200 ]; then
               echo "Artifact found on Maven Central! Proceeding."
@@ -50,7 +53,7 @@ jobs:
               echo "Artifact found via search index! Proceeding."
               exit 0
             fi
-            echo "Attempt $i/40: Not found yet (HTTP $STATUS). Waiting 30s..."
+            echo "Attempt $i/60: Not found yet (HTTP $STATUS). Waiting 30s..."
             echo "If this persists, check Central Portal deployment status for $VERSION."
             sleep 30
           done
@@ -92,7 +95,6 @@ jobs:
           cat > /tmp/smoke_test/build.gradle.kts << 'EOF'
           plugins {
               id("com.android.application") version "8.4.2" apply false
-              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
           }
           EOF
           sed -i 's/^          //' /tmp/smoke_test/build.gradle.kts
@@ -132,7 +134,7 @@ jobs:
 
           cd /tmp/smoke_test
           # Generate gradle wrapper so we don't depend on system gradle
-          gradle wrapper --gradle-version 8.7 2>/dev/null || true
+          gradle wrapper --gradle-version 8.7 --no-daemon
           echo "=== Starting compilation to verify library classpath integrity ==="
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew

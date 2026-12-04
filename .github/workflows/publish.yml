@@ -29,6 +29,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
       - name: Download existing release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -90,7 +95,7 @@ jobs:
           ./scripts/verify-abi-count.sh core/src/main/jniLibs
 
       - name: Restore Gradle Wrapper
-        run: gradle wrapper --gradle-version 8.7
+        run: gradle wrapper --gradle-version 8.7 --no-daemon
 
       - name: Publish to Maven Central (Sonatype Portal)
         env:
