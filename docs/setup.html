@@ -64,8 +64,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="article.css">
 </head>
@@ -85,6 +84,7 @@
       <a href="/about">About</a>
       <a href="/contact">Contact</a>
     </div>
+    <button type="button" class="cmd-trigger" id="cmd-open" aria-label="Open quick jump menu">⌘K</button>
     <a class="nav-gh" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L8.5 3.5M4.5 3.5h4v4"/></svg></a>
   </div>
 </nav>
@@ -98,14 +98,13 @@
   <div class="tip-box">
     <strong>Prerequisites:</strong>
     <ul>
-      <li>Ensure <code class="inline">app/src/main/AndroidManifest.xml</code> requests network permission:
-        <div class="code-wrap">
-          <button type="button" class="copy-btn" data-copy aria-label="Copy AndroidManifest permission">Copy</button>
-          <pre><code class="language-xml">&lt;uses-permission android:name="android.permission.INTERNET" /&gt;</code></pre>
-        </div>
-      </li>
+      <li>Ensure <code class="inline">app/src/main/AndroidManifest.xml</code> requests <code class="inline">android.permission.INTERNET</code>.</li>
       <li>Get <code class="inline">api_id</code> / <code class="inline">api_hash</code> from <a href="https://my.telegram.org" target="_blank" rel="noopener">my.telegram.org</a>. Keep them in <code class="inline">local.properties</code> or CI env vars, exposed via <code class="inline">BuildConfig</code>.</li>
     </ul>
+  </div>
+  <div class="code-wrap">
+    <button type="button" class="copy-btn" data-copy aria-label="Copy AndroidManifest permission">Copy</button>
+    <pre><code class="language-xml">&lt;uses-permission android:name="android.permission.INTERNET" /&gt;</code></pre>
   </div>
 
   <div class="step">
@@ -163,7 +162,7 @@ dependencies {
     </div>
   </div>
 
-  <div class="step">
+  <div class="step" id="ktx">
     <h2>3. Boot a TdClient &amp; collect updates</h2>
     <p><code class="inline">TdClient</code> (from <code class="inline">ktx</code>) sets up database directories and dispatchers for you:</p>
     <div class="code-wrap">
@@ -219,6 +218,10 @@ client.send(parameters)</code></pre>
       <li><strong>Zero local compilation:</strong> Shipped as signed AARs directly via Maven Central.</li>
     </ul>
     <p>CI architecture, verification scripts, and <code class="inline">:sample</code> live in the <a href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub repository</a>.</p>
+    <div class="cta-row" style="margin-top:24px">
+      <a class="btn btn-p" href="https://github.com/AkashPriyadarshii/tdlib-android/tree/main/sample" target="_blank" rel="noopener">Explore :sample on GitHub ↗</a>
+      <a class="btn btn-s" href="/about">Architecture &amp; 16 KB Alignment</a>
+    </div>
   </div>
 </div></article>
 </main>
@@ -270,6 +273,19 @@ client.send(parameters)</code></pre>
 </footer>
 
 <div class="sr-only" role="status" aria-live="polite" id="copy-status"></div>
+<dialog class="cmd-dialog" id="cmd-dialog" aria-labelledby="cmd-title">
+  <div class="cmd-head">
+    <span id="cmd-title">Quick Jump · tdlib-android</span>
+    <button type="button" class="copy-btn" id="cmd-close" aria-label="Close quick jump">Esc</button>
+  </div>
+  <div class="cmd-list">
+    <a class="cmd-item" href="/setup">Setup Guide (Gradle + TdClient) <span>/setup</span></a>
+    <a class="cmd-item" href="/about">Architecture &amp; 16 KB Alignment <span>/about</span></a>
+    <a class="cmd-item" href="/contact">Contact &amp; Security Advisories <span>/contact</span></a>
+    <a class="cmd-item" href="https://central.sonatype.com/artifact/io.github.tdlib-android/core" target="_blank" rel="noopener">Maven Central (:core) <span>0.1.3 ↗</span></a>
+    <a class="cmd-item" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub Repository <span>source ↗</span></a>
+  </div>
+</dialog>
 <script src="site.js" defer></script>
 </body>
 </html>

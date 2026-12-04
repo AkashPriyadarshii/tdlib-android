@@ -213,6 +213,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   }
   .nav-links::-webkit-scrollbar { display: none; }
   .nav-brand .v { display: none; }
+  .cmd-trigger { display: none; }
   .nav-gh { padding: 0 12px; font-size: 12px; }
 }
 
@@ -259,7 +260,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 /* ---------- Hero ---------- */
 .hero {
   position: relative;
-  padding: clamp(48px, 8vh, 88px) 0 clamp(40px, 6vh, 64px);
+  padding: clamp(36px, 6vh, 68px) 0 clamp(32px, 5vh, 52px);
   border-bottom: 1px solid var(--line);
   background-image:
     linear-gradient(to right, rgba(17, 19, 17, 0.032) 1px, transparent 1px),
@@ -491,6 +492,8 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   font-size: 12.5px;
   color: var(--dim);
   padding-right: 90px;
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 88%, transparent 100%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -610,7 +613,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 
 @media (max-width: 640px) {
   .neck { grid-template-columns: 1fr; }
-  .neck .k { border-bottom: 0; padding-bottom: 4px; }
+  .neck .k, .neck .neck-row-btn { border-bottom: 0; padding-bottom: 4px; }
   .neck .v { padding-top: 0; }
 }
 
@@ -879,6 +882,10 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: 13p
   margin-bottom: 4px;
   font-weight: 600;
 }
+#gate-preview-cmd {
+  overflow-x: auto;
+  white-space: pre;
+}
 
 .size-toggle {
   display: inline-flex;
@@ -914,6 +921,7 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: 13p
 /* ---------- Chart Frame & Cmd+K Dialog ---------- */
 .chart-frame {
   margin-top: 32px;
+  max-width: 860px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-md);

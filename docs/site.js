@@ -54,7 +54,7 @@
         : null;
       var text = code ? (code.innerText || code.textContent || '').replace(/\u00a0/g, ' ') : '';
       if (!text) return;
-      navigator.clipboard.writeText(text).then(function () {
+      function onCopied() {
         btn.textContent = 'Copied';
         btn.classList.add('copied');
         if (copyStatus) copyStatus.textContent = 'Copied to clipboard';
@@ -63,14 +63,34 @@
           btn.classList.remove('copied');
           if (copyStatus) copyStatus.textContent = '';
         }, 1600);
-      }).catch(function () {
+      }
+      function onCopyFail() {
         btn.textContent = 'Copy failed';
         if (copyStatus) copyStatus.textContent = 'Copy failed';
         setTimeout(function () {
           btn.textContent = 'Copy';
           if (copyStatus) copyStatus.textContent = '';
         }, 1600);
-      });
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onCopied).catch(onCopyFail);
+      } else {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) onCopied();
+          else onCopyFail();
+        } catch (err) {
+          onCopyFail();
+        }
+      }
     });
   });
 
@@ -108,6 +128,11 @@
         gateLabel.textContent = row.getAttribute('data-gate-label') || 'gate';
         gateCmd.textContent = row.getAttribute('data-gate-cmd') || '';
       });
+      var desc = row.nextElementSibling;
+      if (desc && desc.classList.contains('v')) {
+        desc.style.cursor = 'pointer';
+        desc.addEventListener('click', function () { row.click(); });
+      }
     });
   }
 
@@ -149,10 +174,11 @@
 
   // 8. Local static preview routing
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') {
+    var prefix = location.protocol === 'file:' ? './' : '/';
     document.querySelectorAll('a[href^="/"]').forEach(function (a) {
       var href = a.getAttribute('href');
-      if (href === '/') a.setAttribute('href', '/index.html');
-      else if (!href.includes('.') && !href.includes('#')) a.setAttribute('href', href + '.html');
+      if (href === '/') a.setAttribute('href', prefix + 'index.html');
+      else if (!href.includes('.') && !href.includes('#')) a.setAttribute('href', prefix + href.slice(1) + '.html');
     });
   }
 })();

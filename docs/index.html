@@ -81,8 +81,7 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
 <link rel="apple-touch-icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -203,13 +202,13 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
         <button type="button" class="size-btn active" data-size-mode="aab" aria-pressed="true" data-size-text="Play App Bundle (AAB): 8–10 MB compressed per device ABI.">AAB (Play Store)</button>
         <button type="button" class="size-btn" data-size-mode="apk" aria-pressed="false" data-size-text="Universal APK (all 4 ABIs): ~35 MB uncompressed.">Universal APK</button>
       </div>
-      <div class="size-readout" id="size-readout">Play App Bundle (AAB): 8–10 MB compressed per device ABI.</div>
+      <div class="size-readout" id="size-readout" aria-live="polite">Play App Bundle (AAB): 8–10 MB compressed per device ABI.</div>
       <div class="cards">
         <div class="card c3 hl rv"><h3><span class="n">:core</span> tdjni + TdApi, packaged</h3><p>Four ABIs of <code>libtdjni.so</code> with <code>TdApi.java</code>, <code>Client.java</code>, and R8 consumer keep rules shipped inside the AAR itself.</p></div>
-        <div class="card c3w rv"><h3><span class="n">:ktx</span> Coroutines wrapper</h3><p>Updates as <code>Flow&lt;TdApi.Update&gt;</code>. Thin bridge, ~150 lines, zero application-layer bloat.</p></div>
+        <div class="card c3w rv"><h3><span class="n">:ktx</span> Coroutines wrapper</h3><p>Updates as <code>Flow&lt;TdApi.Update&gt;</code>. Thin bridge, ~150 lines, zero application-layer bloat. <a href="/setup#ktx">Setup →</a></p></div>
         <div class="card c2x rv"><h3><span class="n">ci</span> Upstream auto-update</h3><p>Version bumps land as review-ready PRs with diff and checksums. You never chase TDLib commits.</p></div>
-        <div class="card c2x rv"><h3><span class="n">compat</span> Android 15 ready</h3><p>16 KB page alignment verified per build, forward compatible with Pixel 8/9 and target SDK 36.</p></div>
-        <div class="card c2x rv"><h3><span class="n">:sample</span> Minimal working app</h3><p>Clone, open, run. The shortest path from zero to a connected TDLib client.</p></div>
+        <div class="card c2x rv"><h3><span class="n">compat</span> Android 15 ready</h3><p>16 KB page alignment verified per build, forward compatible with Pixel 8/9 and target SDK 36. <a href="/about">Architecture →</a></p></div>
+        <div class="card c2x rv"><h3><span class="n">:sample</span> Minimal working app</h3><p>Clone, open, run. The shortest path from zero to a connected TDLib client. <a href="https://github.com/AkashPriyadarshii/tdlib-android/tree/main/sample" target="_blank" rel="noopener">Source ↗</a></p></div>
       </div>
     </div>
   </section>
