@@ -86,7 +86,7 @@ def fetch_scarf_stats():
 
     from datetime import date, timedelta
 
-    start_cursor = date(2026, 9, 1)
+    start_cursor = max(date(2026, 12, 1), end_limit - timedelta(days=27))
     end_limit = datetime.now(timezone.utc).date() - timedelta(days=1)
     total_dl = 0
     core_dl = 0
@@ -140,15 +140,11 @@ def fetch_scarf_stats():
         except Exception as e:
             print(f"Note: Could not fetch distinct origin count: {e}")
 
-        if total_dl == 0:
-            print("Warning: Scarf returned 0 total downloads, preserving verified baseline.")
-            return baseline_stats
-
         return {
-            "downloads": max(total_dl, baseline_stats["downloads"]),
+            "downloads": baseline_stats["downloads"] + total_dl,
             "unique_sources": max(unique_sources, baseline_stats["unique_sources"]),
-            "core": max(core_dl, baseline_stats["core"]) if core_dl else baseline_stats["core"],
-            "ktx": max(ktx_dl, baseline_stats["ktx"]) if ktx_dl else baseline_stats["ktx"],
+            "core": baseline_stats["core"] + core_dl,
+            "ktx": baseline_stats["ktx"] + ktx_dl,
         }
     except urllib.error.HTTPError as e:
         body = ""
