@@ -70,6 +70,17 @@ jobs:
           echo "=== Setting up robust Maven Central smoke test for version $VERSION ==="
           mkdir -p /tmp/smoke_test/app/src/main/java/io/github/tdlibandroid/smoke
 
+          # 0. AndroidManifest.xml + gradle.properties
+          cat > /tmp/smoke_test/app/src/main/AndroidManifest.xml << 'EOF'
+          <manifest />
+          EOF
+          sed -i 's/^          //' /tmp/smoke_test/app/src/main/AndroidManifest.xml
+
+          cat > /tmp/smoke_test/gradle.properties << 'EOF'
+          android.useAndroidX=true
+          EOF
+          sed -i 's/^          //' /tmp/smoke_test/gradle.properties
+
           # 1. settings.gradle.kts
           cat > /tmp/smoke_test/settings.gradle.kts << 'EOF'
           pluginManagement {
