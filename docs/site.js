@@ -48,30 +48,34 @@
   var copyStatus = document.getElementById('copy-status');
   document.querySelectorAll('[data-copy]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var container = btn.closest('.term, .code-wrap') || btn.parentElement;
+      var container = btn.closest('.term, .code-wrap, .gate-preview') || btn.parentElement;
       var code = container
-        ? (container.querySelector('[role="tabpanel"]:not([hidden])') || container.querySelector('code, pre'))
+        ? (container.querySelector('[role="tabpanel"]:not([hidden])') || container.querySelector('pre, code'))
         : null;
-      var text = code ? (code.innerText || code.textContent || '').replace(/\u00a0/g, ' ') : '';
+      var text = code ? (code.innerText || code.textContent || '').replace(/\u00a0/g, ' ').trim() : '';
       if (!text) return;
-      function onCopied() {
-        btn.textContent = 'Copied';
-        btn.classList.add('copied');
-        if (copyStatus) copyStatus.textContent = 'Copied to clipboard';
-        setTimeout(function () {
+
+      function resetLater() {
+        if (btn._copyTimer) clearTimeout(btn._copyTimer);
+        btn._copyTimer = setTimeout(function () {
           btn.textContent = 'Copy';
           btn.classList.remove('copied');
           if (copyStatus) copyStatus.textContent = '';
         }, 1600);
       }
+      function onCopied() {
+        btn.textContent = 'Copied';
+        btn.classList.add('copied');
+        if (copyStatus) copyStatus.textContent = 'Copied to clipboard';
+        resetLater();
+      }
       function onCopyFail() {
         btn.textContent = 'Copy failed';
+        btn.classList.remove('copied');
         if (copyStatus) copyStatus.textContent = 'Copy failed';
-        setTimeout(function () {
-          btn.textContent = 'Copy';
-          if (copyStatus) copyStatus.textContent = '';
-        }, 1600);
+        resetLater();
       }
+
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(onCopied).catch(onCopyFail);
       } else {
@@ -97,14 +101,17 @@
   // 4. Scroll-reveal observer (index only, opt-in)
   var reveals = document.querySelectorAll('.rv');
   if (reveals.length) {
-    function revealVisible() {
-      reveals.forEach(function (el) {
-        if (!el.classList.contains('in') && el.getBoundingClientRect().top <= window.innerHeight * 1.05) {
-          el.classList.add('in');
-        }
-      });
-    }
-    if ('IntersectionObserver' in window) {
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      reveals.forEach(function (el) { el.classList.add('in'); });
+    } else {
+      var revealVisible = function () {
+        reveals.forEach(function (el) {
+          if (!el.classList.contains('in') && el.getBoundingClientRect().top <= window.innerHeight * 1.05) {
+            el.classList.add('in');
+          }
+        });
+      };
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) {
@@ -116,31 +123,42 @@
       reveals.forEach(function (el) { io.observe(el); });
       window.addEventListener('scroll', revealVisible, { passive: true });
       revealVisible();
-    } else {
-      reveals.forEach(function (el) { el.classList.add('in'); });
     }
   }
 
-  // 5. Interactive Pipeline Gate Preview
-  var gateRows = document.querySelectorAll('[data-gate-cmd]');
+  // 5. Interactive Pipeline Gate Preview (click + ArrowUp/ArrowDown)
+  var gateRows = Array.prototype.slice.call(document.querySelectorAll('[data-gate-cmd]'));
   var gateLabel = document.getElementById('gate-preview-label');
   var gateCmd = document.getElementById('gate-preview-cmd');
   if (gateRows.length && gateLabel && gateCmd) {
-    gateRows.forEach(function (row) {
-      row.addEventListener('click', function () {
-        gateRows.forEach(function (r) {
-          r.classList.remove('active');
-          r.setAttribute('aria-pressed', 'false');
-        });
-        row.classList.add('active');
-        row.setAttribute('aria-pressed', 'true');
-        gateLabel.textContent = row.getAttribute('data-gate-label') || 'gate';
-        gateCmd.textContent = row.getAttribute('data-gate-cmd') || '';
+    function activateGate(row, focusRow) {
+      gateRows.forEach(function (r) {
+        r.classList.remove('active');
+        r.setAttribute('aria-pressed', 'false');
+      });
+      row.classList.add('active');
+      row.setAttribute('aria-pressed', 'true');
+      gateLabel.textContent = row.getAttribute('data-gate-label') || 'gate';
+      gateCmd.textContent = row.getAttribute('data-gate-cmd') || '';
+      if (focusRow) row.focus();
+    }
+    gateRows.forEach(function (row, idx) {
+      row.addEventListener('click', function () { activateGate(row, false); });
+      row.addEventListener('keydown', function (e) {
+        var nextIdx = -1;
+        if (e.key === 'ArrowDown') nextIdx = (idx + 1) % gateRows.length;
+        else if (e.key === 'ArrowUp') nextIdx = (idx - 1 + gateRows.length) % gateRows.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = gateRows.length - 1;
+        if (nextIdx !== -1) {
+          e.preventDefault();
+          activateGate(gateRows[nextIdx], true);
+        }
       });
       var desc = row.nextElementSibling;
       if (desc && desc.classList.contains('v')) {
         desc.style.cursor = 'pointer';
-        desc.addEventListener('click', function () { row.click(); });
+        desc.addEventListener('click', function () { activateGate(row, false); });
       }
     });
   }
@@ -167,27 +185,70 @@
   var cmdOpenBtn = document.getElementById('cmd-open');
   var cmdCloseBtn = document.getElementById('cmd-close');
   if (cmdDialog) {
-    if (cmdOpenBtn) cmdOpenBtn.addEventListener('click', function () { cmdDialog.showModal(); });
-    if (cmdCloseBtn) cmdCloseBtn.addEventListener('click', function () { cmdDialog.close(); });
+    var cmdItems = Array.prototype.slice.call(cmdDialog.querySelectorAll('.cmd-item'));
+    var lastTrigger = null;
+    function openCmdDialog(triggerEl) {
+      if (cmdDialog.open) return;
+      lastTrigger = triggerEl || document.activeElement;
+      cmdDialog.showModal();
+      if (cmdItems.length) cmdItems[0].focus();
+    }
+    if (cmdOpenBtn) {
+      cmdOpenBtn.addEventListener('click', function () { openCmdDialog(cmdOpenBtn); });
+    }
+    if (cmdCloseBtn) {
+      cmdCloseBtn.addEventListener('click', function () { cmdDialog.close(); });
+    }
+    cmdDialog.addEventListener('close', function () {
+      if (lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus();
+      }
+    });
     cmdDialog.addEventListener('click', function (e) {
       if (e.target === cmdDialog) cmdDialog.close();
     });
+    cmdDialog.addEventListener('keydown', function (e) {
+      if (!cmdItems.length) return;
+      var idx = cmdItems.indexOf(document.activeElement);
+      var nextIdx = -1;
+      if (e.key === 'ArrowDown') nextIdx = idx === -1 ? 0 : (idx + 1) % cmdItems.length;
+      else if (e.key === 'ArrowUp') nextIdx = idx === -1 ? cmdItems.length - 1 : (idx - 1 + cmdItems.length) % cmdItems.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = cmdItems.length - 1;
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        cmdItems[nextIdx].focus();
+      }
+    });
     document.addEventListener('keydown', function (e) {
+      var tag = document.activeElement ? document.activeElement.tagName : '';
+      var inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+        (document.activeElement && document.activeElement.isContentEditable);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (cmdDialog.open) cmdDialog.close();
-        else cmdDialog.showModal();
+        else openCmdDialog(cmdOpenBtn || document.activeElement);
+      } else if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '/' && !cmdDialog.open) {
+        e.preventDefault();
+        openCmdDialog(cmdOpenBtn || document.activeElement);
       }
     });
   }
 
-  // 8. Local static preview routing
+  // 8. Local static preview routing (supports /path#hash)
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') {
     var prefix = location.protocol === 'file:' ? './' : '/';
     document.querySelectorAll('a[href^="/"]').forEach(function (a) {
       var href = a.getAttribute('href');
-      if (href === '/') a.setAttribute('href', prefix + 'index.html');
-      else if (!href.includes('.') && !href.includes('#')) a.setAttribute('href', prefix + href.slice(1) + '.html');
+      if (!href) return;
+      var parts = href.split('#');
+      var pathPart = parts[0];
+      var hashPart = parts.length > 1 ? '#' + parts.slice(1).join('#') : '';
+      if (pathPart === '/') {
+        a.setAttribute('href', prefix + 'index.html' + hashPart);
+      } else if (pathPart.indexOf('.') === -1) {
+        a.setAttribute('href', prefix + pathPart.slice(1) + '.html' + hashPart);
+      }
     });
   }
 })();

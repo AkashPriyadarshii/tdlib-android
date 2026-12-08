@@ -23,8 +23,8 @@ dependencyResolutionManagement {
 Add the prebuilt AAR and Kotlin wrapper to `app/build.gradle.kts`:
 ```kotlin
 dependencies {
-    implementation("io.github.tdlib-android:core:0.1.3")
-    implementation("io.github.tdlib-android:ktx:0.1.3")
+    implementation("io.github.tdlib-android:core:0.1.4")
+    implementation("io.github.tdlib-android:ktx:0.1.4")
 }
 ```
 
@@ -47,7 +47,6 @@ The `:core` AAR embeds `consumer-rules.pro` automatically. If using custom obfus
 ```proguard
 # Keep TDLib JNI bridge and generated API classes
 -keep class org.drinkless.tdlib.** { *; }
--keepclassmembers class org.drinkless.tdlib.** { *; }
 -dontwarn org.drinkless.tdlib.**
 ```
 

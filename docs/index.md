@@ -2,11 +2,11 @@
 
 > Precompiled TDLib (Telegram Database Library) AARs for Android. All 4 ABIs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`), CI-built, zero local NDK compilation required, with Kotlin Coroutines/Flow wrapper.
 
-- **Current Version:** 0.1.3 (packaging TDLib 1.8.x)
+- **Current Version:** 0.1.4 (packaging TDLib 1.8.71)
 - **Minimum SDK:** API 26 (Android 8.0 Oreo)
-- **Target SDK:** API 35 (Android 15 forward-compatible with 16 KB page size support)
-- **Core AAR:** `io.github.tdlib-android:core:0.1.3` (BSL-1.0)
-- **Kotlin Wrapper:** `io.github.tdlib-android:ktx:0.1.3` (Apache-2.0)
+- **Target / Compile SDK:** API 36 (Android 15+ forward-compatible with 16 KB page size support)
+- **Core AAR:** `io.github.tdlib-android:core:0.1.4` (BSL-1.0)
+- **Kotlin Wrapper:** `io.github.tdlib-android:ktx:0.1.4` (Apache-2.0)
 - **Canonical Site:** https://tdlib-android.vercel.app/
 
 ---
@@ -35,8 +35,8 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("io.github.tdlib-android:core:0.1.3")
-    implementation("io.github.tdlib-android:ktx:0.1.3")
+    implementation("io.github.tdlib-android:core:0.1.4")
+    implementation("io.github.tdlib-android:ktx:0.1.4")
 }
 ```
 

@@ -45,14 +45,15 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
     {
       "@type": "SoftwareApplication",
       "name": "tdlib-android",
+      "alternateName": ["TDLib Android", "tdlib android", "TDLib AAR", "Telegram Database Library Android"],
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Android 8.0+",
       "description": "Precompiled TDLib (Telegram Database Library) for Android. All 4 ABIs (arm64-v8a, armeabi-v7a, x86_64, x86), CI-built, signed AARs on Maven Central, zero local NDK compilation.",
-      "softwareVersion": "0.1.3",
+      "softwareVersion": "0.1.4",
       "author": {"@type": "Person", "name": "Akash Priyadarshi"},
       "license": "https://www.boost.org/LICENSE_1_0.txt",
       "codeRepository": "https://github.com/AkashPriyadarshii/tdlib-android",
-      "downloadUrl": "https://central.sonatype.com/artifact/io.github.tdlib-android/core/0.1.3",
+      "downloadUrl": "https://central.sonatype.com/artifact/io.github.tdlib-android/core/0.1.4",
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
       "publisher": {"@type": "Organization", "name": "tdlib-android"}
     },
@@ -61,7 +62,7 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
       "mainEntity": [
         {"@type": "Question", "name": "Do I need the Android NDK to use TDLib?", "acceptedAnswer": {"@type": "Answer", "text": "No. tdlib-android ships TDLib as prebuilt signed AARs on Maven Central - one Gradle dependency, zero NDK, zero source compilation."}},
         {"@type": "Question", "name": "Which ABIs does tdlib-android support?", "acceptedAnswer": {"@type": "Answer", "text": "All four: arm64-v8a, armeabi-v7a, x86_64 and x86. Every build is verified with readelf -h before publish."}},
-        {"@type": "Question", "name": "Is tdlib-android 16KB page aligned?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. AARs are 16KB page aligned, forward compatible with Android 15 and target SDK 35."}},
+        {"@type": "Question", "name": "Is tdlib-android 16KB page aligned?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. AARs are 16KB page aligned, forward compatible with Android 15 and target SDK 36."}},
         {"@type": "Question", "name": "Does tdlib-android track upstream TDLib releases?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. A scheduled workflow polls TDLib master daily at 06:00 UTC and opens a review-ready PR with diff and checksums on change."}}
       ]
     },
@@ -94,7 +95,7 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
     <a class="nav-brand" href="/">
       <img src="/favicon.svg" alt="" width="24" height="24">
       <span>tdlib-android</span>
-      <span class="v">v0.1.3</span>
+      <span class="v">v0.1.4</span>
     </a>
     <div class="nav-links">
       <a href="/" aria-current="page">Home</a>
@@ -102,8 +103,10 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
       <a href="/about">About</a>
       <a href="/contact">Contact</a>
     </div>
-    <button type="button" class="cmd-trigger" id="cmd-open" aria-label="Open quick jump menu">⌘K</button>
-    <a class="nav-gh" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L8.5 3.5M4.5 3.5h4v4"/></svg></a>
+    <div class="nav-actions">
+      <button type="button" class="cmd-trigger" id="cmd-open" aria-label="Open quick jump menu (⌘K or /)">⌘K</button>
+      <a class="nav-gh" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L8.5 3.5M4.5 3.5h4v4"/></svg></a>
+    </div>
   </div>
 </nav>
 
@@ -131,12 +134,12 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
         </div>
         <pre id="panel-gradle" role="tabpanel" aria-labelledby="tab-gradle" tabindex="0"><span class="c">// two lines and you have Telegram's native core</span>
 <span class="k">dependencies</span> {
-  <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:core:0.1.3"</span>)
-  <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:ktx:0.1.3"</span>)
+  <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:core:0.1.4"</span>)
+  <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:ktx:0.1.4"</span>)
 }</pre>
         <pre id="panel-toml" role="tabpanel" aria-labelledby="tab-toml" tabindex="0" hidden><span class="c"># gradle/libs.versions.toml</span>
 [versions]
-tdlib = <span class="s">"0.1.3"</span>
+tdlib = <span class="s">"0.1.4"</span>
 
 [libraries]
 tdlib-core = { module = <span class="s">"io.github.tdlib-android:core"</span>, version.ref = <span class="s">"tdlib"</span> }
@@ -166,8 +169,8 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
 
   <div class="strip">
     <div class="in">
-      <span>readelf -h verify</span><b aria-hidden="true">/</b><span>ELF header gate</span><b aria-hidden="true">/</b><span>fail-fast 4-ABI matrix</span><b aria-hidden="true">/</b><span>SHA-256 checksums</span><b aria-hidden="true">/</b><span>human-reviewed merge</span><b aria-hidden="true">/</b><span>GPG-signed AARs</span><b aria-hidden="true">/</b>
-      <span aria-hidden="true">readelf -h verify</span><b aria-hidden="true">/</b><span aria-hidden="true">ELF header gate</span><b aria-hidden="true">/</b><span aria-hidden="true">fail-fast 4-ABI matrix</span><b aria-hidden="true">/</b><span aria-hidden="true">SHA-256 checksums</span><b aria-hidden="true">/</b><span aria-hidden="true">human-reviewed merge</span><b aria-hidden="true">/</b><span aria-hidden="true">GPG-signed AARs</span><b aria-hidden="true">/</b>
+      <span>readelf -h verify</span><b aria-hidden="true">/</b><span>16 KB LOAD alignment</span><b aria-hidden="true">/</b><span>fail-fast 4-ABI matrix</span><b aria-hidden="true">/</b><span>SHA-256 checksums</span><b aria-hidden="true">/</b><span>human-reviewed merge</span><b aria-hidden="true">/</b><span>GPG-signed AARs</span><b aria-hidden="true">/</b>
+      <span aria-hidden="true">readelf -h verify</span><b aria-hidden="true">/</b><span aria-hidden="true">16 KB LOAD alignment</span><b aria-hidden="true">/</b><span aria-hidden="true">fail-fast 4-ABI matrix</span><b aria-hidden="true">/</b><span aria-hidden="true">SHA-256 checksums</span><b aria-hidden="true">/</b><span aria-hidden="true">human-reviewed merge</span><b aria-hidden="true">/</b><span aria-hidden="true">GPG-signed AARs</span><b aria-hidden="true">/</b>
     </div>
     <button type="button" class="strip-pause" aria-pressed="false" aria-label="Pause scrolling specs">Pause</button>
   </div>
@@ -176,20 +179,23 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
     <div class="wrap">
       <span class="sec-kicker">01 · build pipeline</span>
       <h2 class="sec-h rv">The pipeline is the product.</h2>
-      <p class="sec-sub rv">Nothing ships from a developer laptop. Every release passes through the same four deterministic gates before a human ever clicks merge.</p>
+      <p class="sec-sub rv">Nothing ships from a developer laptop. Every release passes through the same four deterministic gates before publishing to Maven Central.</p>
       <div class="neck rv">
         <button type="button" class="k neck-row-btn active" aria-pressed="true" data-gate-label="gate 01 · cron 06:00 UTC" data-gate-cmd="curl -sf api.github.com/repos/tdlib/td/contents/CMakeLists.txt | grep VERSION">cron · daily</button>
-        <div class="v"><b>Upstream poll</b><p>A scheduled workflow watches TDLib master daily at 06:00 UTC and triggers on version or TL schema changes.</p></div>
+        <div class="v"><b>Upstream poll</b><p>A scheduled workflow watches TDLib master daily at 06:00 UTC and triggers on version or <code>td_api.tl</code> schema changes.</p></div>
         <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 02 · docker matrix (4 ABIs)" data-gate-cmd="./scripts/build-tdlib.sh arm64-v8a 1.8.71 # + armeabi-v7a, x86_64, x86">docker · 4x</button>
-        <div class="v"><b>Matrix build</b><p>All four native architectures compile in parallel with a pinned NDK r27c and 16 KB page alignment.</p></div>
-        <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 03 · readelf -h verification" data-gate-cmd="./scripts/verify-abi-count.sh downloaded_artifacts/ # AArch64, ARM, x86-64, Intel 80386">gate · readelf</button>
-        <div class="v"><b>Binary verification</b><p>ELF headers are validated with <code>readelf -h</code>, never by file size. Partial ABI sets are rejected immediately.</p></div>
-        <button type="button" class="k gate-final neck-row-btn" aria-pressed="false" data-gate-label="gate 04 · maven central publish" data-gate-cmd="./gradlew publishAllPublicationsToMavenCentralRepository # io.github.tdlib-android:0.1.3">PR → merge</button>
-        <div class="v gate-final"><b>Human review, then publish</b><p>An automated PR carries the full diff plus SHA-256 checksums. Merging publishes signed AARs straight to Maven Central.</p></div>
+        <div class="v"><b>Matrix build</b><p>All four native architectures compile in parallel with pinned NDK r27c (<code class="mono">27.2.12479018</code>) and OpenSSL 3.5.9.</p></div>
+        <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 03 · readelf -h &amp; -lW gate" data-gate-cmd="./scripts/verify-abi-count.sh downloaded_artifacts/ # AArch64, ARM, X86-64, 80386 + 0x4000 align">gate · readelf</button>
+        <div class="v"><b>Binary verification</b><p>ELF headers are validated with <code>readelf -h</code> and 64-bit <code>LOAD</code> segments are verified <code>0x4000</code> aligned via <code>readelf -lW</code>.</p></div>
+        <button type="button" class="k gate-final neck-row-btn" aria-pressed="false" data-gate-label="gate 04 · maven central publish" data-gate-cmd="./gradlew publishAllPublicationsToMavenCentralRepository # io.github.tdlib-android:0.1.4">PR → merge</button>
+        <div class="v gate-final"><b>Human review, then publish</b><p>An automated PR carries the schema diff plus SHA-256 checksums. Merging publishes signed AARs straight to Maven Central.</p></div>
       </div>
       <div class="gate-preview" aria-live="polite">
-        <div class="gp-label" id="gate-preview-label">gate 01 · cron 06:00 UTC</div>
-        <div id="gate-preview-cmd">curl -sf api.github.com/repos/tdlib/td/contents/CMakeLists.txt | grep VERSION</div>
+        <div class="gate-preview-head">
+          <span class="gp-label" id="gate-preview-label">gate 01 · cron 06:00 UTC</span>
+          <button type="button" class="copy-btn" data-copy aria-label="Copy gate command">Copy</button>
+        </div>
+        <pre id="gate-preview-cmd">curl -sf api.github.com/repos/tdlib/td/contents/CMakeLists.txt | grep VERSION</pre>
       </div>
     </div>
   </section>
@@ -199,16 +205,53 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
       <span class="sec-kicker">02 · artifacts</span>
       <h2 class="sec-h rv">What’s in the box</h2>
       <div class="size-toggle" role="group" aria-label="Distribution size mode">
-        <button type="button" class="size-btn active" data-size-mode="aab" aria-pressed="true" data-size-text="Play App Bundle (AAB): 8–10 MB compressed per device ABI.">AAB (Play Store)</button>
-        <button type="button" class="size-btn" data-size-mode="apk" aria-pressed="false" data-size-text="Universal APK (all 4 ABIs): ~35 MB uncompressed.">Universal APK</button>
+        <button type="button" class="size-btn active" data-size-mode="aab" aria-pressed="true" data-size-text="Play App Bundle (AAB): 8–10 MB compressed per device ABI · ktx adds ~44 KB.">AAB (Play Store)</button>
+        <button type="button" class="size-btn" data-size-mode="apk" aria-pressed="false" data-size-text="Universal APK / standalone core-release.aar (all 4 ABIs): ~39 MB · ktx-release.aar ~44 KB.">Universal APK</button>
       </div>
-      <div class="size-readout" id="size-readout" aria-live="polite">Play App Bundle (AAB): 8–10 MB compressed per device ABI.</div>
+      <div class="size-readout" id="size-readout" aria-live="polite">Play App Bundle (AAB): 8–10 MB compressed per device ABI · ktx adds ~44 KB.</div>
       <div class="cards">
-        <div class="card c3 hl rv"><h3><span class="n">:core</span> tdjni + TdApi, packaged</h3><p>Four ABIs of <code>libtdjni.so</code> with <code>TdApi.java</code>, <code>Client.java</code>, and R8 consumer keep rules shipped inside the AAR itself.</p></div>
-        <div class="card c3w rv"><h3><span class="n">:ktx</span> Coroutines wrapper</h3><p>Updates as <code>Flow&lt;TdApi.Update&gt;</code>. Thin bridge, ~150 lines, zero application-layer bloat. <a href="/setup#ktx">Setup →</a></p></div>
-        <div class="card c2x rv"><h3><span class="n">ci</span> Upstream auto-update</h3><p>Version bumps land as review-ready PRs with diff and checksums. You never chase TDLib commits.</p></div>
-        <div class="card c2x rv"><h3><span class="n">compat</span> Android 15 ready</h3><p>16 KB page alignment verified per build, forward compatible with Pixel 8/9 and target SDK 36. <a href="/about">Architecture →</a></p></div>
-        <div class="card c2x rv"><h3><span class="n">:sample</span> Minimal working app</h3><p>Clone, open, run. The shortest path from zero to a connected TDLib client. <a href="https://github.com/AkashPriyadarshii/tdlib-android/tree/main/sample" target="_blank" rel="noopener">Source ↗</a></p></div>
+        <div class="card c3 hl rv">
+          <div>
+            <h3><span class="n">:core</span> tdjni + TdApi, packaged</h3>
+            <p>Four ABIs of <code>libtdjni.so</code> with <code>TdApi.java</code>, <code>Client.java</code>, and R8 consumer keep rules shipped inside the AAR itself.</p>
+          </div>
+          <div class="card-foot">
+            <a class="card-link" href="/setup">Gradle coordinates →</a>
+          </div>
+        </div>
+        <div class="card c3w rv">
+          <div>
+            <h3><span class="n">:ktx</span> Coroutines wrapper</h3>
+            <p>Updates as <code>SharedFlow&lt;TdApi.Update&gt;</code> and typed <code>suspend fun send()</code>. Thin bridge, zero app-layer bloat.</p>
+          </div>
+          <div class="card-foot">
+            <a class="card-link" href="/setup#ktx">TdClient setup →</a>
+          </div>
+        </div>
+        <div class="card c2x rv">
+          <div>
+            <h3><span class="n">ci</span> Upstream auto-update</h3>
+            <p>Version and TL schema bumps trigger matrix builds and land with SHA-256 checksums. You never chase TDLib commits.</p>
+          </div>
+        </div>
+        <div class="card c2x rv">
+          <div>
+            <h3><span class="n">compat</span> Android 15 ready</h3>
+            <p>16 KB page alignment verified per build with <code>-Wl,-z,max-page-size=16384</code>, forward compatible with target SDK 36.</p>
+          </div>
+          <div class="card-foot">
+            <a class="card-link" href="/about">Architecture →</a>
+          </div>
+        </div>
+        <div class="card c2x rv">
+          <div>
+            <h3><span class="n">:sample</span> Minimal working app</h3>
+            <p>Clone, open, run. A complete <code>AppCompatActivity</code> demonstrating lifecycle-scoped <code>TdClient</code> initialization.</p>
+          </div>
+          <div class="card-foot">
+            <a class="card-link" href="https://github.com/AkashPriyadarshii/tdlib-android/tree/main/sample" target="_blank" rel="noopener">Source ↗</a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -222,11 +265,11 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
         <table>
           <thead><tr><th scope="col"><span class="sr-only">Feature</span></th><th scope="col">tdlib-android</th><th scope="col">DIY compile</th><th scope="col">Self-hosted CI</th></tr></thead>
           <tbody>
-            <tr><td>All 4 ABIs</td><td class="y">✓ every release</td><td class="td-n">manual per-arch</td><td class="y">✓</td></tr>
+            <tr><td>All 4 ABIs</td><td class="y"><span class="chk-cell"><svg class="chk-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5L5.5 10.5L11.5 3.5"/></svg><span>every release</span></span></td><td class="td-n">manual per-arch</td><td class="y"><span class="chk-cell"><svg class="chk-icon" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5L5.5 10.5L11.5 3.5"/></svg><span class="sr-only">Yes</span></span></td></tr>
             <tr><td>Local NDK needed</td><td class="y">never</td><td class="td-n">yes, 4 toolchains</td><td class="td-n">docker only</td></tr>
             <tr><td>16KB page alignment</td><td class="y">verified in CI</td><td class="td-n">your job</td><td class="td-n">your job</td></tr>
             <tr><td>Upstream tracking</td><td class="y">daily, 06:00 UTC</td><td class="td-n">manual</td><td class="td-n">manual</td></tr>
-            <tr><td>Binary verification</td><td class="y">readelf -h gate</td><td class="td-n">none</td><td class="td-n">none</td></tr>
+            <tr><td>Binary verification</td><td class="y">readelf -h &amp; -lW</td><td class="td-n">none</td><td class="td-n">none</td></tr>
             <tr><td>Distribution</td><td class="y">Maven Central</td><td class="td-n">manual</td><td class="td-n">manual</td></tr>
           </tbody>
         </table>
@@ -237,19 +280,19 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
   <section class="band band-alt">
     <div class="wrap">
       <span class="sec-kicker">04 · adoption telemetry</span>
-      <h2 class="sec-h rv">28,500+ downloads across Maven Central &amp; GitHub</h2>
+      <h2 class="sec-h rv">29,600+ downloads across Maven Central &amp; GitHub</h2>
       <p class="sec-sub rv">Updated daily by automated metrics CI — zero client-side tracking.</p>
       <div class="chart-frame rv">
-        <img src="/downloads-chart.svg" alt="tdlib-android download metrics chart" width="820" height="556" loading="lazy">
+        <img src="/downloads-chart.svg" alt="tdlib-android download metrics chart showing 29,604 total downloads across Maven Central and GitHub Releases" width="820" height="608" loading="lazy">
       </div>
     </div>
   </section>
 
   <section class="final">
     <div class="wrap">
-      <span class="sec-kicker">05 · release v0.1.3</span>
+      <span class="sec-kicker">05 · release v0.1.4</span>
       <h2 class="sec-h rv">Stop compiling Telegram. Start using it.</h2>
-      <p class="sec-sub rv">Current release <span class="mono">0.1.3</span> (TDLib <span class="mono">1.8.71</span>), signed and checksummed on Maven Central under <span class="mono">io.github.tdlib-android:core</span> and <span class="mono">io.github.tdlib-android:ktx</span>.</p>
+      <p class="sec-sub rv">Current release <span class="mono">0.1.4</span> (TDLib <span class="mono">1.8.71</span>), signed and checksummed on Maven Central under <span class="mono">io.github.tdlib-android:core</span> and <span class="mono">io.github.tdlib-android:ktx</span>.</p>
       <div class="cta-row rv">
         <a class="btn btn-p" href="/setup">Read the setup guide</a>
         <a class="btn btn-s" href="https://github.com/AkashPriyadarshii/tdlib-android/releases" target="_blank" rel="noopener">Download AARs</a>
@@ -310,10 +353,12 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
     <button type="button" class="copy-btn" id="cmd-close" aria-label="Close quick jump">Esc</button>
   </div>
   <div class="cmd-list">
+    <a class="cmd-item" href="/">Home &amp; Overview <span>/</span></a>
     <a class="cmd-item" href="/setup">Setup Guide (Gradle + TdClient) <span>/setup</span></a>
     <a class="cmd-item" href="/about">Architecture &amp; 16 KB Alignment <span>/about</span></a>
     <a class="cmd-item" href="/contact">Contact &amp; Security Advisories <span>/contact</span></a>
-    <a class="cmd-item" href="https://central.sonatype.com/artifact/io.github.tdlib-android/core" target="_blank" rel="noopener">Maven Central (:core) <span>0.1.3 ↗</span></a>
+    <a class="cmd-item" href="/privacy">Privacy Policy <span>/privacy</span></a>
+    <a class="cmd-item" href="https://central.sonatype.com/artifact/io.github.tdlib-android/core" target="_blank" rel="noopener">Maven Central (:core) <span>0.1.4 ↗</span></a>
     <a class="cmd-item" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub Repository <span>source ↗</span></a>
   </div>
 </dialog>

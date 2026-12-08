@@ -53,10 +53,10 @@
    "author": {"@type": "Person", "name": "Akash Priyadarshi", "url": "https://github.com/AkashPriyadarshii"},
    "publisher": {"@type": "Organization", "name": "tdlib-android", "url": "https://tdlib-android.vercel.app/"},
    "datePublished": "2026-09-13",
-   "dateModified": "2026-12-04",
+   "dateModified": "2026-12-08",
    "inLanguage": "en",
    "mainEntityOfPage": "https://tdlib-android.vercel.app/setup",
-   "dependencies": "Android minSdk 26, Kotlin 1.9+, Gradle 8.0+",
+   "dependencies": "Android minSdk 26, Kotlin 2.0+, Gradle 8.7+",
    "proficiencyLevel": "Intermediate"
   }
  ]
@@ -76,7 +76,7 @@
     <a class="nav-brand" href="/">
       <img src="/favicon.svg" alt="" width="24" height="24">
       <span>tdlib-android</span>
-      <span class="v">v0.1.3</span>
+      <span class="v">v0.1.4</span>
     </a>
     <div class="nav-links">
       <a href="/">Home</a>
@@ -84,36 +84,52 @@
       <a href="/about">About</a>
       <a href="/contact">Contact</a>
     </div>
-    <button type="button" class="cmd-trigger" id="cmd-open" aria-label="Open quick jump menu">⌘K</button>
-    <a class="nav-gh" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L8.5 3.5M4.5 3.5h4v4"/></svg></a>
+    <div class="nav-actions">
+      <button type="button" class="cmd-trigger" id="cmd-open" aria-label="Open quick jump menu (⌘K or /)">⌘K</button>
+      <a class="nav-gh" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L8.5 3.5M4.5 3.5h4v4"/></svg></a>
+    </div>
   </div>
 </nav>
 
 <main id="main-content">
 <article class="article"><div class="article-wrap">
-  <span class="sec-kicker">setup guide · v0.1.3</span>
+  <span class="sec-kicker">setup guide · v0.1.4 · tdlib 1.8.71</span>
   <h1>Set Up TDLib on Android</h1>
   <p class="lead">No NDK, no compiling TDLib from source. Prebuilt 4-ABI AARs plus a thin Kotlin coroutines wrapper.</p>
 
-  <div class="tip-box">
-    <strong>Prerequisites:</strong>
+  <nav class="article-toc" aria-label="Sections on this page">
+    <a href="#prereqs">Prerequisites</a>
+    <a href="#gradle">01 · Gradle</a>
+    <a href="#r8">02 · R8 rules</a>
+    <a href="#ktx">03 · TdClient</a>
+    <a href="#alignment">16 KB alignment</a>
+  </nav>
+
+  <div class="tip-box" id="prereqs">
+    <span class="note-kicker">prerequisites</span>
     <ul>
       <li>Ensure <code class="inline">app/src/main/AndroidManifest.xml</code> requests <code class="inline">android.permission.INTERNET</code>.</li>
-      <li>Get <code class="inline">api_id</code> / <code class="inline">api_hash</code> from <a href="https://my.telegram.org" target="_blank" rel="noopener">my.telegram.org</a>. Keep them in <code class="inline">local.properties</code> or CI env vars, exposed via <code class="inline">BuildConfig</code>.</li>
+      <li>Obtain <code class="inline">api_id</code> and <code class="inline">api_hash</code> from <a href="https://my.telegram.org" target="_blank" rel="noopener">my.telegram.org</a>. Store them in <code class="inline">local.properties</code> or CI secrets exposed via <code class="inline">BuildConfig</code>.</li>
     </ul>
   </div>
   <div class="code-wrap">
-    <button type="button" class="copy-btn" data-copy aria-label="Copy AndroidManifest permission">Copy</button>
+    <div class="code-head">
+      <span class="code-lang">app/src/main/AndroidManifest.xml</span>
+      <button type="button" class="copy-btn" data-copy aria-label="Copy AndroidManifest permission">Copy</button>
+    </div>
     <pre><code class="language-xml">&lt;uses-permission android:name="android.permission.INTERNET" /&gt;</code></pre>
   </div>
 
-  <div class="step">
+  <div class="step" id="gradle">
     <h2>1. Point Gradle at the prebuilt AAR</h2>
     <p><code class="inline">core</code> bundles <code class="inline">libtdjni.so</code> for all 4 ABIs; <code class="inline">ktx</code> adds Flow bridges.</p>
 
     <h3>Enable Maven Central in <code class="inline">settings.gradle.kts</code></h3>
     <div class="code-wrap">
-      <button type="button" class="copy-btn" data-copy aria-label="Copy settings.gradle.kts snippet">Copy</button>
+      <div class="code-head">
+        <span class="code-lang">settings.gradle.kts</span>
+        <button type="button" class="copy-btn" data-copy aria-label="Copy settings.gradle.kts snippet">Copy</button>
+      </div>
       <pre><code class="language-kotlin"><span class="d">// settings.gradle.kts</span>
 dependencyResolutionManagement {
     repositories {
@@ -125,21 +141,28 @@ dependencyResolutionManagement {
 
     <h3>Add dependencies to <code class="inline">app/build.gradle.kts</code></h3>
     <div class="code-wrap">
-      <button type="button" class="copy-btn" data-copy aria-label="Copy app dependencies snippet">Copy</button>
+      <div class="code-head">
+        <span class="code-lang">app/build.gradle.kts</span>
+        <button type="button" class="copy-btn" data-copy aria-label="Copy app dependencies snippet">Copy</button>
+      </div>
       <pre><code class="language-kotlin"><span class="d">// app/build.gradle.kts (Kotlin DSL)</span>
 dependencies {
-    implementation("io.github.tdlib-android:core:0.1.3")
-    implementation("io.github.tdlib-android:ktx:0.1.3")
+    implementation("io.github.tdlib-android:core:0.1.4")
+    implementation("io.github.tdlib-android:ktx:0.1.4")
 }</code></pre>
     </div>
 
     <div class="tip-box">
-      <strong>Bundle size:</strong> as an AAB, Google Play serves one ABI per device (8–10 MB compressed); universal APKs weigh ~35 MB uncompressed.
+      <span class="note-kicker">bundle size</span>
+      <p>As an AAB, Google Play serves one ABI per device (<span class="mono">8–10 MB</span> compressed); standalone <code class="inline">core-release.aar</code> across all 4 ABIs weighs <span class="mono">~39 MB</span> and <code class="inline">ktx-release.aar</code> weighs <span class="mono">~44 KB</span>.</p>
     </div>
 
     <p>Optionally filter ABIs via <code class="inline">ndk.abiFilters</code> in <code class="inline">defaultConfig</code>:</p>
     <div class="code-wrap">
-      <button type="button" class="copy-btn" data-copy aria-label="Copy abiFilters snippet">Copy</button>
+      <div class="code-head">
+        <span class="code-lang">app/build.gradle.kts · abiFilters</span>
+        <button type="button" class="copy-btn" data-copy aria-label="Copy abiFilters snippet">Copy</button>
+      </div>
       <pre><code class="language-kotlin">android {
     defaultConfig {
         ndk {
@@ -150,23 +173,28 @@ dependencies {
     </div>
   </div>
 
-  <div class="step">
+  <div class="step" id="r8">
     <h2>2. Keep native symbols unobfuscated</h2>
-    <p>TDLib needs JNI bridges and reflection over generated structures. The <code class="inline">core</code> AAR embeds these consumer rules automatically:</p>
+    <p>TDLib needs JNI bridges and reflection over generated structures. The <code class="inline">core</code> AAR embeds <code class="inline">consumer-rules.pro</code> automatically:</p>
     <div class="code-wrap">
-      <button type="button" class="copy-btn" data-copy aria-label="Copy ProGuard rules">Copy</button>
-      <pre><code class="language-proguard"># Keep TDLib JNI bridge and generated API classes
+      <div class="code-head">
+        <span class="code-lang">core/consumer-rules.pro</span>
+        <button type="button" class="copy-btn" data-copy aria-label="Copy ProGuard rules">Copy</button>
+      </div>
+      <pre><code class="language-proguard"><span class="d"># Keep TDLib JNI bridge and generated API classes</span>
 -keep class org.drinkless.tdlib.** { *; }
--keepclassmembers class org.drinkless.tdlib.** { *; }
 -dontwarn org.drinkless.tdlib.**</code></pre>
     </div>
   </div>
 
   <div class="step" id="ktx">
     <h2>3. Boot a TdClient &amp; collect updates</h2>
-    <p><code class="inline">TdClient</code> (from <code class="inline">ktx</code>) sets up database directories and dispatchers for you:</p>
+    <p><code class="inline">TdClient</code> (from <code class="inline">ktx</code>) sets up database directories, sends <code class="inline">SetTdlibParameters</code> automatically, and exposes <code class="inline">SharedFlow&lt;TdApi.Update&gt;</code>:</p>
     <div class="code-wrap">
-      <button type="button" class="copy-btn" data-copy aria-label="Copy Kotlin TdClient initialization snippet">Copy</button>
+      <div class="code-head">
+        <span class="code-lang">MainActivity.kt · :ktx</span>
+        <button type="button" class="copy-btn" data-copy aria-label="Copy Kotlin TdClient initialization snippet">Copy</button>
+      </div>
       <pre><code class="language-kotlin"><span class="d">// 1. Initialize TdClient (storage path + credentials)</span>
 val client = TdClient(
     filesDir = File(context.filesDir, "tdlib").absolutePath,
@@ -187,10 +215,15 @@ CoroutineScope(Dispatchers.IO).launch {
 }</code></pre>
     </div>
 
-    <p>Low-level <code class="inline">core</code> path: load <code class="inline">System.loadLibrary("tdjni")</code>, then send <code class="inline">SetTdlibParameters</code> on <code class="inline">AuthorizationStateWaitTdlibParameters</code>:</p>
+    <p>Low-level <code class="inline">core</code> path: load <code class="inline">System.loadLibrary("tdjni")</code>, create <code class="inline">org.drinkless.tdlib.Client</code>, and send <code class="inline">SetTdlibParameters</code> on <code class="inline">AuthorizationStateWaitTdlibParameters</code>:</p>
     <div class="code-wrap">
-      <button type="button" class="copy-btn" data-copy aria-label="Copy SetTdlibParameters snippet">Copy</button>
-      <pre><code class="language-kotlin">val parameters = TdApi.SetTdlibParameters().apply {
+      <div class="code-head">
+        <span class="code-lang">CoreClient.kt · :core</span>
+        <button type="button" class="copy-btn" data-copy aria-label="Copy SetTdlibParameters snippet">Copy</button>
+      </div>
+      <pre><code class="language-kotlin">System.loadLibrary("tdjni")
+
+val parameters = TdApi.SetTdlibParameters().apply {
     useTestDc = false
     databaseDirectory = File(context.filesDir, "tdlib").absolutePath
     filesDirectory = File(context.filesDir, "tdlib/files").absolutePath
@@ -205,20 +238,20 @@ CoroutineScope(Dispatchers.IO).launch {
     systemVersion = android.os.Build.VERSION.RELEASE
     applicationVersion = "1.0.0"
 }
-client.send(parameters)</code></pre>
+nativeClient.send(parameters) { result -&gt; /* handle TdApi.Ok or TdApi.Error */ }</code></pre>
     </div>
   </div>
 
-  <div class="step">
+  <div class="step" id="alignment">
     <h2>Compatibility &amp; 16 KB Page Alignment</h2>
-    <p>Binaries build with NDK r27c and <code class="inline">-Wl,-z,max-page-size=16384</code> for Pixel 8/9 and Android 15+ 16 KB page-size devices.</p>
+    <p>Binaries build with NDK r27c (<code class="inline">27.2.12479018</code>) and <code class="inline">-Wl,-z,max-page-size=16384</code> for Pixel 8/9 and Android 15+ 16 KB page-size devices.</p>
     <ul>
       <li><strong>Supported ABIs:</strong> <code class="inline">arm64-v8a</code>, <code class="inline">armeabi-v7a</code>, <code class="inline">x86_64</code>, <code class="inline">x86</code>.</li>
-      <li><strong>Minimum Android SDK:</strong> API 26 (Android 8.0 Oreo).</li>
-      <li><strong>Zero local compilation:</strong> Shipped as signed AARs directly via Maven Central.</li>
+      <li><strong>Minimum Android SDK:</strong> API 26 (Android 8.0 Oreo), compiled against SDK 36.</li>
+      <li><strong>Zero local compilation:</strong> Shipped as GPG-signed AARs directly via Maven Central.</li>
     </ul>
     <p>CI architecture, verification scripts, and <code class="inline">:sample</code> live in the <a href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub repository</a>.</p>
-    <div class="cta-row" style="margin-top:24px">
+    <div class="cta-row cta-row-spaced">
       <a class="btn btn-p" href="https://github.com/AkashPriyadarshii/tdlib-android/tree/main/sample" target="_blank" rel="noopener">Explore :sample on GitHub ↗</a>
       <a class="btn btn-s" href="/about">Architecture &amp; 16 KB Alignment</a>
     </div>
@@ -279,10 +312,12 @@ client.send(parameters)</code></pre>
     <button type="button" class="copy-btn" id="cmd-close" aria-label="Close quick jump">Esc</button>
   </div>
   <div class="cmd-list">
+    <a class="cmd-item" href="/">Home &amp; Overview <span>/</span></a>
     <a class="cmd-item" href="/setup">Setup Guide (Gradle + TdClient) <span>/setup</span></a>
     <a class="cmd-item" href="/about">Architecture &amp; 16 KB Alignment <span>/about</span></a>
     <a class="cmd-item" href="/contact">Contact &amp; Security Advisories <span>/contact</span></a>
-    <a class="cmd-item" href="https://central.sonatype.com/artifact/io.github.tdlib-android/core" target="_blank" rel="noopener">Maven Central (:core) <span>0.1.3 ↗</span></a>
+    <a class="cmd-item" href="/privacy">Privacy Policy <span>/privacy</span></a>
+    <a class="cmd-item" href="https://central.sonatype.com/artifact/io.github.tdlib-android/core" target="_blank" rel="noopener">Maven Central (:core) <span>0.1.4 ↗</span></a>
     <a class="cmd-item" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub Repository <span>source ↗</span></a>
   </div>
 </dialog>
