@@ -12,7 +12,7 @@ on:
         type: string
 
 concurrency:
-  group: smoke-test-${{ github.ref }}
+  group: smoke-test-${{ github.ref }}-${{ inputs.version }}
   cancel-in-progress: true
 
 permissions:
@@ -33,6 +33,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Wait for Maven Central propagation
+        id: wait
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
@@ -43,13 +44,13 @@ jobs:
           SEARCH_URL="https://search.maven.org/solrsearch/select?q=g:%22io.github.tdlib-android%22+AND+a:%22core%22+AND+v:%22$VERSION%22&rows=1&wt=json"
           echo "Polling Maven Central for $URL..."
           for i in {1..60}; do
-            STATUS=$(curl -o /dev/null -s -w "%{http_code}\n" "$URL")
+            STATUS=$(curl --max-time 15 -o /dev/null -s -w "%{http_code}\n" "$URL" || echo "000")
             if [ "$STATUS" -eq 200 ]; then
               echo "Artifact found on Maven Central! Proceeding."
               exit 0
             fi
             # Fallback: check search index (covers portal staging delay)
-            if curl -s "$SEARCH_URL" | grep -q "\"v\":\"$VERSION\""; then
+            if curl --max-time 15 -s "$SEARCH_URL" | grep -q "\"v\":\"$VERSION\""; then
               echo "Artifact found via search index! Proceeding."
               exit 0
             fi
@@ -62,6 +63,7 @@ jobs:
           exit 1
 
       - name: Pull artifact from Maven Central and test
+        id: test
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
@@ -160,9 +162,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_VERSION: ${{ inputs.version }}
+          WAIT_OUTCOME: ${{ steps.wait.outcome }}
         run: |
+          if [ "$WAIT_OUTCOME" = "failure" ]; then
+            TITLE="PUBLISH TIMEOUT: v${INPUT_VERSION} not yet on Maven Central"
+            BODY="Timed out waiting for v${INPUT_VERSION} to propagate to Maven Central (60 attempts). Check https://central.sonatype.com/publishing/deployments and re-run smoke-test-publish.yml once published."
+          else
+            TITLE="PUBLISH BROKEN: v${INPUT_VERSION} fails Maven Central smoke test"
+            BODY="The published artifact on Maven Central (v${INPUT_VERSION}) fails to compile. Immediate attention needed. Consider deprecating this release."
+          fi
           gh issue create -R AkashPriyadarshii/tdlib-android \
             --label "bug" \
-            --title "PUBLISH BROKEN: v${INPUT_VERSION} fails Maven Central smoke test" \
-            --body "The published artifact on Maven Central (v${INPUT_VERSION}) fails to compile. Immediate attention needed. Consider deprecating this release." \
+            --title "$TITLE" \
+            --body "$BODY" \
             || echo "Issue creation skipped (missing issues:write or duplicate)."
