@@ -1,17 +1,4 @@
 (function () {
-  // 1. Marquee pause/play toggle (WCAG 2.2.2)
-  var stripPauseBtn = document.querySelector('.strip-pause');
-  var stripTrack = document.querySelector('.strip .in');
-  if (stripPauseBtn && stripTrack) {
-    stripPauseBtn.addEventListener('click', function () {
-      var paused = stripTrack.style.animationPlayState === 'paused';
-      stripTrack.style.animationPlayState = paused ? 'running' : 'paused';
-      stripPauseBtn.setAttribute('aria-pressed', paused ? 'false' : 'true');
-      stripPauseBtn.setAttribute('aria-label', paused ? 'Pause scrolling specs' : 'Play scrolling specs');
-      stripPauseBtn.textContent = paused ? 'Pause' : 'Play';
-    });
-  }
-
   // 2. Hero terminal tabs (mouse + keyboard arrows/Home/End)
   var termTabs = Array.prototype.slice.call(document.querySelectorAll('.term-tab'));
   var termPanels = document.querySelectorAll('.term [role="tabpanel"]');

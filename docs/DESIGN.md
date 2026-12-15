@@ -4,7 +4,7 @@
 
 ## 1. Visual Theme & Atmosphere
 - **Aesthetic:** Editorial engineering-datasheet workbench. Crisp archival paper (`#F9F9F6`), `1px` structural hairlines, one obsidian code instrument (`#0E100F`), and one deep green verification signal (`#0F7B45`).
-- **Anti-Slop Rules:** No purple/blue gradients, no floating glass blobs, no decorative stock illustrations, no generic SaaS icon-grid cards. Every block carries real specs, coordinates, or receipts. Colour gradients are banned; `linear-gradient` is permitted only for structural purposes — the hero hairline grid and the marquee edge-fade mask — never as a decorative or colour fill.
+- **Anti-Slop Rules:** No purple/blue gradients, no floating glass blobs, no decorative stock illustrations, no generic SaaS icon-grid cards. Every block carries real specs, coordinates, or receipts. Colour gradients are banned; `linear-gradient` is permitted only for structural purposes — the hero hairline grid — never as a decorative or colour fill.
 
 ## 2. Color Palette & Tokens
 ```css
@@ -72,4 +72,3 @@
 ## 5. Motion & Accessibility
 - Opt-in compositor-only reveals (`opacity`, `transform`) inside `@media (prefers-reduced-motion: no-preference)` with `cubic-bezier(0.23, 1, 0.32, 1)`.
 - Visible `:focus-visible` (`2px solid var(--ac)`, `3px` offset) and ≥ `40px` hit targets on standalone interactive controls (buttons, nav links, tabs, toggles). Inline text links inside prose are exempt from the `40px` floor and follow the text line-height instead (~`26px` at `16px`/`1.65`).
-- Marquee strip includes an accessible Pause/Play toggle (`aria-pressed`).
