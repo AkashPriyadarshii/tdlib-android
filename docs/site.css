@@ -552,8 +552,12 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   color: var(--inst-ink);
 }
 
+/* Tabs wrap instead of scrolling behind Copy: the tablist stays a real
+   flex box (flex-wrap inside it), and on the desktop two-column hero
+   Copy drops to its own line below the tabs when the row cannot fit. */
 .term-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -564,12 +568,13 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 
 .term-tabs {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
-  overflow-x: auto;
-  scrollbar-width: none;
+  row-gap: var(--space-2);
 }
-.term-tabs::-webkit-scrollbar { display: none; }
 
 .term-tab {
   min-height: 44px;
@@ -582,6 +587,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   font-size: var(--fs-mono);
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.16s var(--ease-snap), background-color 0.16s var(--ease-snap), border-color 0.16s var(--ease-snap), transform 0.16s var(--ease-out);
 }
 
@@ -635,13 +641,17 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   background: rgba(86, 214, 139, 0.10);
 }
 
+/* space-between alone would park a wrapped Copy at the line start. */
+.term-bar .copy-btn { margin-left: auto; }
+
 /* ≤600px: tabs wrap instead of scrolling off behind Copy. display:contents
    lets the three tabs and Copy participate in one wrapping flex line, so
-   every tab stays fully visible and Copy stays reachable on the last line. */
+   every tab stays fully visible and Copy stays reachable on the last line.
+   Wrapping and the Copy auto-margin come from the base rules above; only
+   the left-packed line start is mobile-specific. */
 @media (max-width: 600px) {
-  .term-bar { flex-wrap: wrap; justify-content: flex-start; }
+  .term-bar { justify-content: flex-start; }
   .term-tabs { display: contents; }
-  .term-bar .copy-btn { margin-left: auto; }
 }
 
 .term pre {
