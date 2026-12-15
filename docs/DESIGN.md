@@ -29,10 +29,10 @@
   --inst-ac:      #56D68B;
   --syn-k:        #89E2AE;
   --syn-s:        #F5C27D;
-  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', 'Inter', 'Inter Fallback', system-ui, -apple-system, sans-serif;
   --font-serif:   'Newsreader', Georgia, serif;
-  --font-sans:    'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono:    'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans:    'Inter', 'Inter Fallback', system-ui, -apple-system, sans-serif;
+  --font-mono:    'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, SFMono-Regular, Menlo, monospace;
   --fs-mono:      13px;
   --fs-body:      16px;
   --fs-lead:      20px;
