@@ -101,7 +101,7 @@
       ]
     },
     {
-      "source": "/(site\\.css|article\\.css|favicon\\..*|og\\.png|.*\\.svg)",
+      "source": "/(site\\.css|article\\.css|site\\.js|favicon\\..*|og\\.png|.*\\.svg)",
       "headers": [
         {
           "key": "Cache-Control",
