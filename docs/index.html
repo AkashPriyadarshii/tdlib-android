@@ -49,11 +49,11 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Android 8.0+",
       "description": "Precompiled TDLib (Telegram Database Library) for Android. All 4 ABIs (arm64-v8a, armeabi-v7a, x86_64, x86), CI-built, signed AARs on Maven Central, zero local NDK compilation.",
-      "softwareVersion": "0.1.4",
+      "softwareVersion": "0.1.6",
       "author": {"@type": "Person", "name": "Akash Priyadarshi"},
       "license": "https://www.boost.org/LICENSE_1_0.txt",
       "codeRepository": "https://github.com/AkashPriyadarshii/tdlib-android",
-      "downloadUrl": "https://central.sonatype.com/artifact/io.github.tdlib-android/core/0.1.4",
+      "downloadUrl": "https://central.sonatype.com/artifact/io.github.tdlib-android/core/0.1.6",
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
       "publisher": {"@type": "Organization", "name": "tdlib-android"}
     },
@@ -95,7 +95,7 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
     <a class="nav-brand" href="/">
       <img src="/favicon.svg" alt="" width="24" height="24">
       <span>tdlib-android</span>
-      <span class="v">v0.1.4</span>
+      <span class="v">v0.1.6</span>
     </a>
     <div class="nav-links">
       <a href="/" aria-current="page">Home</a>
@@ -114,7 +114,7 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
   <header class="hero">
     <div class="wrap hero-grid">
       <div>
-        <div class="hero-eyebrow"><span class="dot" aria-hidden="true"></span> TDLib 1.8.71 · Maven Central · NDK r27c</div>
+        <div class="hero-eyebrow"><span class="dot" aria-hidden="true"></span> TDLib 1.8.72 · Maven Central · NDK r27c</div>
         <h1>TDLib, <em>precompiled.</em><br>All 4 ABIs. Zero NDK.</h1>
         <p class="hero-lead">Signed AARs built deterministically in GitHub Actions. Drop one Gradle coordinate into your Android app and ship.</p>
         <div class="cta-row">
@@ -134,12 +134,12 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
         </div>
         <pre id="panel-gradle" role="tabpanel" aria-labelledby="tab-gradle" tabindex="0"><span class="c">// two lines and you have Telegram's native core</span>
 <span class="k">dependencies</span> {
-  <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:core:0.1.4"</span>)
-  <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:ktx:0.1.4"</span>)
+  <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:core:0.1.6"</span>)
+  <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:ktx:0.1.6"</span>)
 }</pre>
         <pre id="panel-toml" role="tabpanel" aria-labelledby="tab-toml" tabindex="0" hidden><span class="c"># gradle/libs.versions.toml</span>
 [versions]
-tdlib = <span class="s">"0.1.4"</span>
+tdlib = <span class="s">"0.1.6"</span>
 
 [libraries]
 tdlib-core = { module = <span class="s">"io.github.tdlib-android:core"</span>, version.ref = <span class="s">"tdlib"</span> }
@@ -183,11 +183,11 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
       <div class="neck rv">
         <button type="button" class="k neck-row-btn active" aria-pressed="true" data-gate-label="gate 01 · cron 06:00 UTC" data-gate-cmd="curl -sf api.github.com/repos/tdlib/td/contents/CMakeLists.txt | grep VERSION">cron · daily</button>
         <div class="v"><b>Upstream poll</b><p>A scheduled workflow watches TDLib master daily at 06:00 UTC and triggers on version or <code>td_api.tl</code> schema changes.</p></div>
-        <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 02 · docker matrix (4 ABIs)" data-gate-cmd="./scripts/build-tdlib.sh arm64-v8a 1.8.71 # + armeabi-v7a, x86_64, x86">docker · 4x</button>
+        <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 02 · docker matrix (4 ABIs)" data-gate-cmd="./scripts/build-tdlib.sh arm64-v8a 1.8.72 # + armeabi-v7a, x86_64, x86">docker · 4x</button>
         <div class="v"><b>Matrix build</b><p>All four native architectures compile in parallel with pinned NDK r27c (<code class="mono">27.2.12479018</code>) and OpenSSL 3.5.9.</p></div>
         <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 03 · readelf -h &amp; -lW gate" data-gate-cmd="./scripts/verify-abi-count.sh downloaded_artifacts/ # AArch64, ARM, X86-64, 80386 + 0x4000 align">gate · readelf</button>
         <div class="v"><b>Binary verification</b><p>ELF headers are validated with <code>readelf -h</code> and 64-bit <code>LOAD</code> segments are verified <code>0x4000</code> aligned via <code>readelf -lW</code>.</p></div>
-        <button type="button" class="k gate-final neck-row-btn" aria-pressed="false" data-gate-label="gate 04 · maven central publish" data-gate-cmd="./gradlew publishAllPublicationsToMavenCentralRepository # io.github.tdlib-android:0.1.4">PR → merge</button>
+        <button type="button" class="k gate-final neck-row-btn" aria-pressed="false" data-gate-label="gate 04 · maven central publish" data-gate-cmd="./gradlew publishAllPublicationsToMavenCentralRepository # io.github.tdlib-android:0.1.6">PR → merge</button>
         <div class="v gate-final"><b>Human review, then publish</b><p>An automated PR carries the schema diff plus SHA-256 checksums. Merging publishes signed AARs straight to Maven Central.</p></div>
       </div>
       <div class="gate-preview" aria-live="polite">
@@ -280,19 +280,19 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
   <section class="band band-alt">
     <div class="wrap">
       <span class="sec-kicker">04 · adoption telemetry</span>
-      <h2 class="sec-h rv">29,600+ downloads across Maven Central &amp; GitHub</h2>
+      <h2 class="sec-h rv">34,307+ downloads across Maven Central &amp; GitHub</h2>
       <p class="sec-sub rv">Updated daily by automated metrics CI — zero client-side tracking.</p>
       <div class="chart-frame rv">
-        <img src="/downloads-chart.svg" alt="tdlib-android download metrics chart showing 29,604 total downloads across Maven Central and GitHub Releases" width="820" height="608" loading="lazy">
+        <img src="/downloads-chart.svg" alt="tdlib-android download metrics chart showing 34,307 total downloads across Maven Central and GitHub Releases" width="820" height="608" loading="lazy">
       </div>
     </div>
   </section>
 
   <section class="final">
     <div class="wrap">
-      <span class="sec-kicker">05 · release v0.1.4</span>
+      <span class="sec-kicker">05 · release v0.1.6</span>
       <h2 class="sec-h rv">Stop compiling Telegram. Start using it.</h2>
-      <p class="sec-sub rv">Current release <span class="mono">0.1.4</span> (TDLib <span class="mono">1.8.71</span>), signed and checksummed on Maven Central under <span class="mono">io.github.tdlib-android:core</span> and <span class="mono">io.github.tdlib-android:ktx</span>.</p>
+      <p class="sec-sub rv">Current release <span class="mono">0.1.6</span> (TDLib <span class="mono">1.8.72</span>), signed and checksummed on Maven Central under <span class="mono">io.github.tdlib-android:core</span> and <span class="mono">io.github.tdlib-android:ktx</span>.</p>
       <div class="cta-row rv">
         <a class="btn btn-p" href="/setup">Read the setup guide</a>
         <a class="btn btn-s" href="https://github.com/AkashPriyadarshii/tdlib-android/releases" target="_blank" rel="noopener">Download AARs</a>
@@ -358,7 +358,7 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
     <a class="cmd-item" href="/about">Architecture &amp; 16 KB Alignment <span>/about</span></a>
     <a class="cmd-item" href="/contact">Contact &amp; Security Advisories <span>/contact</span></a>
     <a class="cmd-item" href="/privacy">Privacy Policy <span>/privacy</span></a>
-    <a class="cmd-item" href="https://central.sonatype.com/artifact/io.github.tdlib-android/core" target="_blank" rel="noopener">Maven Central (:core) <span>0.1.4 ↗</span></a>
+    <a class="cmd-item" href="https://central.sonatype.com/artifact/io.github.tdlib-android/core" target="_blank" rel="noopener">Maven Central (:core) <span>0.1.6 ↗</span></a>
     <a class="cmd-item" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub Repository <span>source ↗</span></a>
   </div>
 </dialog>

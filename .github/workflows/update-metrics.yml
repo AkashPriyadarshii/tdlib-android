@@ -30,16 +30,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/generate_downloads_chart.py
 
+      # Runs after chart generation so download totals derive from the fresh
+      # badge; also propagates VERSION/TDLIB_VERSION bumps into docs/ daily.
+      - name: Sync docs version and download literals
+        run: python scripts/sync_docs_literals.py
+
       - name: Commit and push if chart changed
         run: |
           git config user.name "AkashPriyadarshii"
           git config user.email "272530059+AkashPriyadarshii@users.noreply.github.com"
-          if git diff --quiet docs/downloads-chart.svg docs/downloads-badge.json docs/banner.svg; then
-            echo "No change in download metrics chart, badge, or banner."
+          if git diff --quiet -- docs/; then
+            echo "No change in download metrics or synced docs literals."
             exit 0
           fi
-          git add docs/downloads-chart.svg docs/downloads-badge.json docs/banner.svg
-          git commit -m "chore: update downloads metrics chart, badge, and banner [skip ci]"
+          git add -- docs/
+          git commit -m "chore: update downloads metrics and sync docs literals [skip ci]"
           # Retry push: refetch + rebase; generated files are deterministic
           # so on conflict keep our freshly generated copy.
           for i in 1 2 3; do
@@ -52,8 +57,8 @@ jobs:
             else
               git rebase --abort || true
               git reset --soft origin/main
-              git add docs/downloads-chart.svg docs/downloads-badge.json docs/banner.svg
-              git commit -m "chore: update downloads metrics chart, badge, and banner [skip ci]" || true
+              git add -- docs/
+              git commit -m "chore: update downloads metrics and sync docs literals [skip ci]" || true
             fi
             sleep 10
           done
