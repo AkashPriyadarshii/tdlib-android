@@ -47,6 +47,7 @@
   // 3. Copy buttons with aria-live status
   var copyStatus = document.getElementById('copy-status');
   document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    var copyLabel = btn.getAttribute('aria-label');
     btn.addEventListener('click', function () {
       var container = btn.closest('.term, .code-wrap, .gate-preview') || btn.parentElement;
       var code = container
@@ -55,23 +56,31 @@
       var text = code ? (code.innerText || code.textContent || '').replace(/\u00a0/g, ' ').trim() : '';
       if (!text) return;
 
+      // Accessible name tracks state (static aria-label would swallow the text swap).
+      function setCopyLabel(stateText) {
+        btn.setAttribute('aria-label', copyLabel ? copyLabel + ': ' + stateText : stateText);
+      }
       function resetLater() {
         if (btn._copyTimer) clearTimeout(btn._copyTimer);
         btn._copyTimer = setTimeout(function () {
           btn.textContent = 'Copy';
           btn.classList.remove('copied');
+          if (copyLabel) btn.setAttribute('aria-label', copyLabel);
+          else btn.removeAttribute('aria-label');
           if (copyStatus) copyStatus.textContent = '';
         }, 1600);
       }
       function onCopied() {
         btn.textContent = 'Copied';
         btn.classList.add('copied');
+        setCopyLabel('Copied');
         if (copyStatus) copyStatus.textContent = 'Copied to clipboard';
         resetLater();
       }
       function onCopyFail() {
         btn.textContent = 'Copy failed';
         btn.classList.remove('copied');
+        setCopyLabel('Copy failed');
         if (copyStatus) copyStatus.textContent = 'Copy failed';
         resetLater();
       }

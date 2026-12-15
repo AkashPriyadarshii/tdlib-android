@@ -503,6 +503,14 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   transition: color 0.16s var(--ease-snap), border-color 0.16s var(--ease-snap), background-color 0.16s var(--ease-snap), transform 0.16s var(--ease-out);
 }
 
+/* Invariant: state text swap (Copy/Copied/Copy failed) never resizes the button.
+   11ch = "Copy failed" (longest label, measured 85.8px at 13px IBM Plex Mono);
+   +34px covers 14px padding x2 + 1px border x2 + centering slack. */
+.copy-btn[data-copy] {
+  inline-size: calc(11ch + 34px);
+  text-align: center;
+}
+
 .copy-btn:hover {
   color: var(--inst-ink);
   border-color: rgba(255, 255, 255, 0.28);
@@ -995,16 +1003,27 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: var
   .footer-grid { grid-template-columns: 1fr; }
 }
 
-/* ---------- Opt-in Motion Reveals ---------- */
+/* ---------- Reveal enhancement (visible by default) ----------
+   Invariant: content is never hidden by default. .rv is fully visible
+   without JS, before IO fires, in print, and in full-page captures.
+   JS adds .in when the element nears the viewport; that only plays a
+   one-shot animation (no hidden-until-.in gating). */
 @media (prefers-reduced-motion: no-preference) {
-  .js .rv {
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
-  }
   .js .rv.in {
-    opacity: 1;
-    transform: translateY(0);
+    animation: rv-in 0.35s var(--ease-out) both;
+  }
+  @keyframes rv-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@media print {
+  .js .rv,
+  .js .rv.in {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
   }
 }
 
