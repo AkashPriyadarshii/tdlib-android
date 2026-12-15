@@ -155,11 +155,6 @@
           activateGate(gateRows[nextIdx], true);
         }
       });
-      var desc = row.nextElementSibling;
-      if (desc && desc.classList.contains('v')) {
-        desc.style.cursor = 'pointer';
-        desc.addEventListener('click', function () { activateGate(row, false); });
-      }
     });
   }
 
@@ -207,8 +202,24 @@
     cmdDialog.addEventListener('click', function (e) {
       if (e.target === cmdDialog) cmdDialog.close();
     });
+    function cmdFocusables() {
+      return Array.prototype.slice.call(cmdDialog.querySelectorAll('a[href], button:not([disabled])')).filter(function (el) {
+        return !el.hidden && el.getClientRects().length;
+      });
+    }
     cmdDialog.addEventListener('keydown', function (e) {
       if (!cmdItems.length) return;
+      if (e.key === 'Tab') {
+        var focusables = cmdFocusables();
+        if (!focusables.length) return;
+        var current = focusables.indexOf(document.activeElement);
+        var tabNext = e.shiftKey
+          ? (current <= 0 ? focusables.length - 1 : current - 1)
+          : (current === -1 || current === focusables.length - 1 ? 0 : current + 1);
+        e.preventDefault();
+        focusables[tabNext].focus();
+        return;
+      }
       var idx = cmdItems.indexOf(document.activeElement);
       var nextIdx = -1;
       if (e.key === 'ArrowDown') nextIdx = idx === -1 ? 0 : (idx + 1) % cmdItems.length;
@@ -224,11 +235,12 @@
       var tag = document.activeElement ? document.activeElement.tagName : '';
       var inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
         (document.activeElement && document.activeElement.isContentEditable);
+      // Invariant: bare "/" opens quick jump only when focus is on <body>; a focused control keeps its own "/" behaviour.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (cmdDialog.open) cmdDialog.close();
         else openCmdDialog(cmdOpenBtn || document.activeElement);
-      } else if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '/' && !cmdDialog.open) {
+      } else if (!inField && (!document.activeElement || document.activeElement === document.body) && !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '/' && !cmdDialog.open) {
         e.preventDefault();
         openCmdDialog(cmdOpenBtn || document.activeElement);
       }

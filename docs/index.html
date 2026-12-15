@@ -132,19 +132,19 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
           </div>
           <button type="button" class="copy-btn" data-copy aria-label="Copy active snippet">Copy</button>
         </div>
-        <pre id="panel-gradle" role="tabpanel" aria-labelledby="tab-gradle" tabindex="0"><span class="c">// two lines and you have Telegram's native core</span>
+        <pre id="panel-gradle" role="tabpanel" aria-labelledby="tab-gradle"><span class="c">// two lines and you have Telegram's native core</span>
 <span class="k">dependencies</span> {
   <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:core:0.1.6"</span>)
   <span class="f">implementation</span>(<span class="s">"io.github.tdlib-android:ktx:0.1.6"</span>)
 }</pre>
-        <pre id="panel-toml" role="tabpanel" aria-labelledby="tab-toml" tabindex="0" hidden><span class="c"># gradle/libs.versions.toml</span>
+        <pre id="panel-toml" role="tabpanel" aria-labelledby="tab-toml" hidden><span class="c"># gradle/libs.versions.toml</span>
 [versions]
 tdlib = <span class="s">"0.1.6"</span>
 
 [libraries]
 tdlib-core = { module = <span class="s">"io.github.tdlib-android:core"</span>, version.ref = <span class="s">"tdlib"</span> }
 tdlib-ktx  = { module = <span class="s">"io.github.tdlib-android:ktx"</span>,  version.ref = <span class="s">"tdlib"</span> }</pre>
-        <pre id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" tabindex="0" hidden><span class="k">val</span> client = <span class="f">TdClient</span>(
+        <pre id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" hidden><span class="k">val</span> client = <span class="f">TdClient</span>(
   filesDir = context.filesDir.absolutePath + <span class="s">"/tdlib"</span>,
   apiId = BuildConfig.TELEGRAM_API_ID,
   apiHash = BuildConfig.TELEGRAM_API_HASH
