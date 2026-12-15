@@ -21,8 +21,10 @@
   --inst-border:  #262A27;
   --inst-ink:     #F2F4EF;
   --inst-dim:     #A1A89E;
-  --inst-mut:     #767E73;
+  --inst-mut:     #8C9389;
   --inst-ac:      #56D68B;
+  --syn-k:        #89E2AE;
+  --syn-s:        #F5C27D;
 
   --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   --font-serif:   'Newsreader', Georgia, serif;
@@ -42,6 +44,18 @@
   --r-lg:         14px;
   --ease-out:     cubic-bezier(0.23, 1, 0.32, 1);
   --ease-snap:    cubic-bezier(0.165, 0.84, 0.44, 1);
+
+  /* spacing scale (DESIGN.md section 4) */
+  --space-1:      4px;
+  --space-2:      8px;
+  --space-3:      12px;
+  --space-4:      16px;
+  --space-5:      20px;
+  --space-6:      24px;
+  --space-7:      32px;
+  --space-8:      48px;
+  --space-9:      64px;
+  --space-10:     96px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -430,8 +444,8 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--inst-border);
   background: rgba(255, 255, 255, 0.02);
 }
@@ -439,7 +453,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 .term-tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -447,7 +461,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 
 .term-tab {
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: transparent;
@@ -503,7 +517,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 
 .term pre {
   margin: 0;
-  padding: 20px;
+  padding: var(--space-5);
   font-family: var(--font-mono);
   font-size: var(--fs-mono);
   font-variant-numeric: tabular-nums;
@@ -515,13 +529,13 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 }
 
 .term .c { color: var(--inst-mut); }
-.term .k { color: #8AB4F8; }
+.term .k { color: var(--syn-k); }
 .term .f { color: var(--inst-ac); }
-.term .s { color: #F5C27D; }
+.term .s { color: var(--syn-s); }
 
 /* ---------- Hero Stats Strip ---------- */
 .stats {
-  margin-top: clamp(32px, 5vh, 48px);
+  margin-top: clamp(var(--space-7), 5vh, var(--space-8));
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--line);
@@ -580,12 +594,12 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 .strip .in {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--space-6);
   white-space: nowrap;
   font-family: var(--font-mono);
   font-size: var(--fs-mono);
   color: var(--dim);
-  padding-right: 96px;
+  padding-right: var(--space-10);
   -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
   mask-image: linear-gradient(to right, #000 88%, transparent 100%);
 }
@@ -644,7 +658,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 
 /* ---------- Sections ---------- */
 .band {
-  padding: clamp(56px, 9vh, 96px) 0;
+  padding: clamp(56px, 9vh, var(--space-10)) 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -746,7 +760,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   margin-top: 36px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .card {
@@ -757,7 +771,7 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  padding: 24px;
+  padding: var(--space-6);
   transition: border-color 0.2s var(--ease-snap), transform 0.2s var(--ease-out);
 }
 
@@ -894,7 +908,7 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: var
 
 /* ---------- Final CTA ---------- */
 .final {
-  padding: clamp(64px, 10vh, 108px) 0;
+  padding: clamp(var(--space-9), 10vh, 108px) 0;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
@@ -912,7 +926,7 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: var
 .footer-grid {
   display: grid;
   grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr));
-  gap: 32px;
+  gap: var(--space-7);
   padding-bottom: 36px;
   border-bottom: 1px solid var(--line);
 }
