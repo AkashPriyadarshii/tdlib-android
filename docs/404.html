@@ -27,15 +27,16 @@
       <span>tdlib-android</span>
       <span class="v">v0.1.6</span>
     </a>
-    <div class="nav-links">
+    <div class="nav-actions">
+      <button type="button" class="cmd-trigger" id="cmd-open" aria-label="Open quick jump menu (⌘K or /)">⌘K</button>
+      <a class="nav-gh" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L8.5 3.5M4.5 3.5h4v4"/></svg></a>
+    </div>
+    <button type="button" class="nav-menu-button menu-button" id="menu-button" aria-expanded="false" aria-controls="primary-nav-menu" aria-label="Menu"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
+    <div class="nav-links" id="primary-nav-menu">
       <a href="/">Home</a>
       <a href="/setup">Setup</a>
       <a href="/about">About</a>
       <a href="/contact">Contact</a>
-    </div>
-    <div class="nav-actions">
-      <button type="button" class="cmd-trigger" id="cmd-open" aria-label="Open quick jump menu (⌘K or /)">⌘K</button>
-      <a class="nav-gh" href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L8.5 3.5M4.5 3.5h4v4"/></svg></a>
     </div>
   </div>
 </nav>
@@ -50,8 +51,20 @@
     <a class="btn btn-s" href="/setup">Setup Guide</a>
   </div>
 
+  <h2>Where to go next</h2>
+  <ul class="recovery-links">
+    <li><a href="/">Home &amp; Overview</a> — start here.</li>
+    <li><a href="/setup">Setup Guide</a> — add the AARs to your Android build.</li>
+    <li><a href="/about">About &amp; Architecture</a> — how the prebuilt AARs are made.</li>
+    <li><a href="/contact">Contact &amp; Support</a> — report a problem or ask a question.</li>
+    <li><a href="/privacy">Privacy Policy</a> — what this site collects.</li>
+    <li><a href="https://github.com/AkashPriyadarshii/tdlib-android" target="_blank" rel="noopener">GitHub Repository</a> — source, releases and issues.</li>
+    <li><a href="https://central.sonatype.com/artifact/io.github.tdlib-android/core" target="_blank" rel="noopener">Maven Central (:core)</a> — the published AAR.</li>
+  </ul>
+
+  <details class="recovery-details">
+    <summary>Agent Recovery Index (Markdown)</summary>
   <div class="box">
-    <h2>Agent Recovery Index (Markdown)</h2>
     <div class="code-wrap">
       <div class="code-head">
         <span class="code-lang">404.md · recovery links</span>
@@ -72,6 +85,7 @@
 - **Maven Central AAR:** https://central.sonatype.com/artifact/io.github.tdlib-android/core</code></pre>
     </div>
   </div>
+  </details>
 </div></article>
 </main>
 

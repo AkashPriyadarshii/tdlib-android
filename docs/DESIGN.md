@@ -65,7 +65,7 @@
 
 ## 4. Layout & Geometry
 - **Container:** `min(1200px, 92vw)` centered; subpage article measure `860px`.
-- **Header:** Sticky `72px` translucent `oklab` glass bar (`backdrop-filter: blur(12px)`), unified across all pages (`Home`, `Setup`, `About`, `Contact`, `GitHub ↗`).
+- **Header:** Sticky `72px` translucent `oklab` glass bar (`backdrop-filter: blur(12px)`), unified across all pages (`Home`, `Setup`, `About`, `Contact`, `GitHub ↗`). At `≤820px` the bar stays a single `72px` row (brand, `⌘K`, `GitHub`, menu button) and the four links live in a menu-button disclosure panel below the bar (`aria-expanded` + label synced by one toggle, `Esc` closes and refocuses the button); above `820px` the links are inline and the menu button is hidden.
 - **Mixed Radii:** `9999px` pill CTAs and version badges; `4px`–`10px` architectural frames for code instruments, tables, and cards.
 - **Spacing Scale:** `--space-1: 4px`; `--space-2: 8px`; `--space-3: 12px`; `--space-4: 16px`; `--space-5: 20px`; `--space-6: 24px`; `--space-7: 32px`; `--space-8: 48px`; `--space-9: 64px`; `--space-10: 96px`. Use these tokens for padding, margin, and gap where a step matches. Hairlines (`1px`), the `44px` hit target, breakpoints, and container measures are not spacing steps.
 

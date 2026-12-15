@@ -184,7 +184,50 @@
     });
   }
 
-  // 7. Cmd+K / '/' Quick-Jump Dialog
+  // 7. Mobile primary nav menu (<=820px disclosure; ONE owner for open state:
+  //    setMenuOpen writes aria-expanded, the button label and panel.hidden together)
+  var menuBtn = document.getElementById('menu-button');
+  var menuPanel = menuBtn ? document.getElementById(menuBtn.getAttribute('aria-controls')) : null;
+  if (menuBtn && menuPanel) {
+    var mobileNavMq = window.matchMedia('(max-width: 820px)');
+    function setMenuOpen(open) {
+      var expanded = false;
+      if (!mobileNavMq.matches) {
+        // Desktop: links are the inline nav (always visible), button is CSS-hidden.
+        menuPanel.hidden = false;
+      } else {
+        expanded = !!open;
+        menuPanel.hidden = !expanded;
+      }
+      menuBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      menuBtn.setAttribute('aria-label', expanded ? 'Close menu' : 'Menu');
+    }
+    function isMenuOpen() { return menuBtn.getAttribute('aria-expanded') === 'true'; }
+    menuBtn.addEventListener('click', function () { setMenuOpen(!isMenuOpen()); });
+    // Link activation closes (navigation then proceeds from the same click).
+    menuPanel.querySelectorAll('a').forEach(function (link) {
+      link.addEventListener('click', function () { setMenuOpen(false); });
+    });
+    // Non-modal disclosure: no Tab trap. Esc from the button/panel closes and
+    // returns focus to the menu button.
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !isMenuOpen()) return;
+      if (menuBtn.contains(document.activeElement) || menuPanel.contains(document.activeElement)) {
+        setMenuOpen(false);
+        menuBtn.focus();
+      }
+    });
+    // Crossing the breakpoint resets state: >820px shows the inline nav and
+    // clears the disclosure, <=820px starts closed.
+    if (typeof mobileNavMq.addEventListener === 'function') {
+      mobileNavMq.addEventListener('change', function () { setMenuOpen(false); });
+    } else if (typeof mobileNavMq.addListener === 'function') {
+      mobileNavMq.addListener(function () { setMenuOpen(false); });
+    }
+    setMenuOpen(false);
+  }
+
+  // 8. Cmd+K / '/' Quick-Jump Dialog
   var cmdDialog = document.getElementById('cmd-dialog');
   var cmdOpenBtn = document.getElementById('cmd-open');
   var cmdCloseBtn = document.getElementById('cmd-close');
@@ -256,7 +299,7 @@
     });
   }
 
-  // 8. Local static preview routing (supports /path#hash)
+  // 9. Local static preview routing (supports /path#hash)
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:') {
     var prefix = location.protocol === 'file:' ? './' : '/';
     document.querySelectorAll('a[href^="/"]').forEach(function (a) {
