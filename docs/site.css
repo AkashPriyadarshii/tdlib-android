@@ -1,3 +1,63 @@
+/* Fallback metric matching (T-08): local fallbacks size-adjusted toward the
+   webfont advances measured in Chrome/Windows (system-ui == Segoe UI there),
+   so text rewraps far less when the webfont swaps in. Measured ratios:
+   Inter 400 prose 1.068 (108% chosen; '0' glyph — the ch unit — is 1.170,
+   so ch measures are pinned to their settled px widths below instead of
+   chasing the ch-exact 117%, which broke mobile prose), 500 prose 1.045,
+   600 prose 1.058; Plus Jakarta Sans 600 avg 1.044, 700 avg 1.012. Mono
+   alias: local Consolas at 109% (advance ratio to IBM Plex Mono is exactly
+   1.091 at every weight); Consolas is what this stack's trailing `monospace`
+   generic resolves to on Windows Chrome (ui-monospace resolves to the serif
+   default on the measured Chrome/Windows, leaving Consolas unreachable). */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Segoe UI');
+  font-weight: 400;
+  size-adjust: 108%;
+}
+@font-face {
+  font-family: 'IBM Plex Mono Fallback';
+  src: local('Consolas');
+  font-weight: 400;
+  size-adjust: 109%;
+}
+@font-face {
+  font-family: 'IBM Plex Mono Fallback';
+  src: local('Consolas');
+  font-weight: 500;
+  size-adjust: 109%;
+}
+@font-face {
+  font-family: 'IBM Plex Mono Fallback';
+  src: local('Consolas');
+  font-weight: 600;
+  size-adjust: 109%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Segoe UI');
+  font-weight: 500;
+  size-adjust: 105%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Segoe UI Semibold'), local('Segoe UI');
+  font-weight: 600;
+  size-adjust: 106%;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Segoe UI Semibold'), local('Segoe UI');
+  font-weight: 600;
+  size-adjust: 104%;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Segoe UI Bold'), local('Segoe UI');
+  font-weight: 700;
+  size-adjust: 101%;
+}
+
 :root {
   color-scheme: light;
 
@@ -26,10 +86,10 @@
   --syn-k:        #89E2AE;
   --syn-s:        #F5C27D;
 
-  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', 'Inter', 'Inter Fallback', system-ui, -apple-system, sans-serif;
   --font-serif:   'Newsreader', Georgia, serif;
-  --font-sans:    'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono:    'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans:    'Inter', 'Inter Fallback', system-ui, -apple-system, sans-serif;
+  --font-mono:    'IBM Plex Mono', 'IBM Plex Mono Fallback', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* 5-step typographic scale */
   --fs-mono:      13px;
@@ -56,6 +116,19 @@
   --space-8:      48px;
   --space-9:      64px;
   --space-10:     96px;
+}
+
+/* Article measures: article.css sets max-width 68ch on p/ul/ol. The ch unit
+   follows the FIRST font, so the measure itself widened ~52px when Inter
+   swapped in (measured 586.5px Segoe vs 686.4px Inter at 16px) — a primary
+   CLS source on desktop article pages. Pin it to the settled Inter width;
+   settled rendering is identical, and the container no longer moves at swap.
+   Higher specificity than article.css so this wins regardless of load order;
+   .lead (20px, full-wrap measure, no ch cap in article.css) is excluded. */
+.article .article-wrap p:not(.lead),
+.article .article-wrap ul,
+.article .article-wrap ol {
+  max-width: 686.4px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -436,7 +509,8 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 
 .hero-lead {
   margin: 0 0 28px;
-  max-width: 44ch;
+  /* 44ch at the settled Inter 20px measure (was 44ch; pinned px, see top note) */
+  max-width: 555.2px;
   font-size: var(--fs-lead);
   line-height: 1.5;
   color: var(--dim);
@@ -665,7 +739,8 @@ a:hover { color: var(--ac); text-decoration-color: var(--ac); }
 
 .sec-sub {
   margin: 0;
-  max-width: 60ch;
+  /* 60ch at the settled Inter 16px measure (was 60ch; pinned px, see top note) */
+  max-width: 605.7px;
   font-size: var(--fs-body);
   line-height: 1.65;
   color: var(--dim);
@@ -912,7 +987,8 @@ tbody td.td-n { color: var(--mut); font-family: var(--font-mono); font-size: var
 
 .footer-brand-p {
   margin: 10px 0 0;
-  max-width: 34ch;
+  /* 34ch at the settled Inter 16px measure (was 34ch; pinned px, see top note) */
+  max-width: 343.2px;
   font-size: var(--fs-body);
   color: var(--mut);
 }
@@ -1214,7 +1290,8 @@ dialog.cmd-dialog::backdrop {
 .recovery-links {
   margin: 0 0 var(--space-5);
   padding-left: 22px;
-  max-width: 68ch;
+  /* 68ch at the settled Inter 16px measure (was 68ch; pinned px, see top note) */
+  max-width: 686.4px;
   color: var(--dim);
 }
 .recovery-links li { margin-bottom: 2px; }
