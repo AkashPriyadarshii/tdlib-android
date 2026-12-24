@@ -26,27 +26,27 @@
 
     <!-- Header Section -->
     <text x="32" y="38" class="header-title">tdlib-android / distribution telemetry</text>
-    <text x="32" y="58" class="header-sub">Combined downloads across Maven Central via Scarf (39,722) and GitHub Releases (1,380)</text>
+    <text x="32" y="58" class="header-sub">Combined downloads across Maven Central via Scarf (40,479) and GitHub Releases (1,389)</text>
 
     <!-- Metrics Cards Row -->
     <g transform="translate(32, 76)">
         <!-- Card 1: Total Merged Downloads -->
         <rect x="0" y="0" width="236" height="68" rx="8" class="panel" />
         <text x="16" y="23" class="stat-label">Total downloads (merged)</text>
-        <text x="16" y="50" class="stat-val-ac">41,102</text>
-        <text x="112" y="50" class="stat-sub">MC 39,722 + GH 1,380</text>
+        <text x="16" y="50" class="stat-val-ac">41,868</text>
+        <text x="112" y="50" class="stat-sub">MC 40,479 + GH 1,389</text>
 
         <!-- Card 2: Maven Central (Scarf Verified) -->
         <rect x="256" y="0" width="244" height="68" rx="8" class="panel" />
         <text x="272" y="23" class="stat-label">Maven Central (Scarf)</text>
-        <text x="272" y="50" class="stat-val">39,722</text>
+        <text x="272" y="50" class="stat-val">40,479</text>
         <text x="372" y="50" class="stat-sub">2600 sources</text>
 
         <!-- Card 3: GitHub Releases AARs -->
         <rect x="520" y="0" width="236" height="68" rx="8" class="panel" />
         <text x="536" y="23" class="stat-label">GitHub direct AARs</text>
-        <text x="536" y="50" class="stat-val">1,380</text>
-        <text x="614" y="50" class="stat-sub">4 ABIs · 1107 core</text>
+        <text x="536" y="50" class="stat-val">1,389</text>
+        <text x="614" y="50" class="stat-sub">4 ABIs · 1113 core</text>
     </g>
 
     <!-- Section 1: Maven Central Packages -->
@@ -59,7 +59,7 @@
             <text x="32" y="34" class="meta">Maven Central</text>
             <rect x="150" y="8" width="440" height="24" rx="5" fill="#EFEBDF" stroke="#DCD7C6" stroke-width="1" />
             <rect x="150" y="8" width="440" height="24" rx="5" fill="#0F7B45" />
-            <text x="604" y="25" class="bar-val">34,557 dl</text>
+            <text x="604" y="25" class="bar-val">35,198 dl</text>
             <text x="690" y="24" class="breakdown">4 ABIs embedded</text>
         </g>
         
@@ -67,8 +67,8 @@
             <text x="32" y="18" class="tag">:ktx (Flow)</text>
             <text x="32" y="34" class="meta">Maven Central</text>
             <rect x="150" y="8" width="440" height="24" rx="5" fill="#EFEBDF" stroke="#DCD7C6" stroke-width="1" />
-            <rect x="150" y="8" width="65" height="24" rx="5" fill="#0B6136" />
-            <text x="229" y="25" class="bar-val">5,165 dl</text>
+            <rect x="150" y="8" width="66" height="24" rx="5" fill="#0B6136" />
+            <text x="230" y="25" class="bar-val">5,281 dl</text>
             <text x="690" y="24" class="breakdown">coroutines wrapper</text>
         </g>
         
@@ -85,8 +85,8 @@
             <rect x="150" y="8" width="440" height="24" rx="5" fill="#EFEBDF" stroke="#DCD7C6" stroke-width="1" />
             <rect x="150" y="8" width="6" height="24" rx="5" fill="#0F7B45" />
             <rect x="156" y="8" width="2" height="24" rx="2" fill="#454A3D" />
-            <text x="172" y="25" class="bar-val">222 dl</text>
-            <text x="690" y="24" class="breakdown">core: 182 | ktx: 23</text>
+            <text x="172" y="25" class="bar-val">231 dl</text>
+            <text x="690" y="24" class="breakdown">core: 188 | ktx: 23</text>
         </g>
         
         <g class="row" transform="translate(0, 396)">
@@ -143,5 +143,5 @@
 
     <!-- Footer -->
     <line x1="0" y1="672" x2="820" y2="672" class="rule" />
-    <text x="32" y="696" class="footer-note">Sources: Maven Central (io.github.tdlib-android via Scarf) + GitHub Releases  ·  Updated 2026-12-23 14:43 UTC</text>
+    <text x="32" y="696" class="footer-note">Sources: Maven Central (io.github.tdlib-android via Scarf) + GitHub Releases  ·  Updated 2026-12-24 14:43 UTC</text>
 </svg>
