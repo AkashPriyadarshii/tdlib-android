@@ -386,6 +386,17 @@ The repository runs completely automated cloud builds using GitHub Actions:
 
 ---
 
+## Custom Build / Integration Sprint
+
+For teams shipping production Android apps on TDLib that need tailored native builds or direct troubleshooting beyond standard GitHub Issues:
+
+- **Fixed-Scope Build & Integration Fix ($299):** Custom ABI or upstream TDLib version/flag builds, 16KB page-size/NDK/R8 troubleshooting, or `:core`/`:ktx` integration into an existing Gradle project.
+- **Priority Support ($150/mo):** Ongoing dependency updates, upstream TDLib upgrade assistance, and priority issue triage.
+
+To scope a sprint or request support, reach out via [akashpriyadarshi.is-a.dev/contact](https://akashpriyadarshi.is-a.dev/contact).
+
+---
+
 ## Author
 
 Maintained by **[Akash Priyadarshi](https://github.com/AkashPriyadarshii)** (Patna, Bihar, India). Built to provide reliable, zero-friction TDLib native distribution for the Android developer community.
