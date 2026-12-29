@@ -1,16 +1,18 @@
 package io.github.tdlibandroid.sample
 
 import android.os.Bundle
+import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import io.github.tdlibandroid.ktx.TdClient
 import io.github.tdlibandroid.ktx.awaitReady
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.drinkless.tdlib.TdApi
 
 /**
  * Minimal sample app demonstrating tdlib-android:ktx wrapper usage.
- * Flow: initialize -> observe states -> authenticate -> get option.
+ * Flow: loadLibrary -> subscribe -> initialize -> authenticate -> get option.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -18,40 +20,49 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Initialize client specifying database path.
-        // Obtain apiId and apiHash from https://my.telegram.org (App configuration)
-        // and pass them here before running against Telegram's servers.
+
+        System.loadLibrary("tdjni")
+
         client = TdClient(
             filesDir = filesDir.absolutePath + "/tdlib",
-            apiId = 0, // TODO: Replace with your Telegram api_id
-            apiHash = "" // TODO: Replace with your Telegram api_hash
+            apiId = TELEGRAM_API_ID,
+            apiHash = TELEGRAM_API_HASH
         )
-        client.init()
 
-        // 1. Collect all update streams in background scope
+        // 1. Collect updates before init() so early AuthorizationState events are not dropped.
         lifecycleScope.launch {
             client.updates.collect { update ->
-                println("[SampleApp] Received update: ${update.javaClass.simpleName}")
+                Log.d(TAG, "Received update: ${update.javaClass.simpleName}")
                 handleAuthStates(update)
             }
         }
-        
-        // 2. Fetch basic system info post auth completion
+
+        // 2. Observe async initialization and background TDLib errors.
+        lifecycleScope.launch {
+            client.errors.collect { error ->
+                Log.e(TAG, "TDLib error", error)
+            }
+        }
+
+        // 3. Fetch basic system info post auth completion.
         lifecycleScope.launch {
             try {
                 client.awaitReady()
-                println("[SampleApp] TDLib client is Ready!")
-                
+                Log.d(TAG, "TDLib client is Ready!")
+
                 // Get Option "version" from JNI
                 val response = client.send(TdApi.GetOption("version"))
                 if (response is TdApi.OptionValueString) {
-                    println("[SampleApp] Connected to TDLib version: ${response.value}")
+                    Log.d(TAG, "Connected to TDLib version: ${response.value}")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                println("[SampleApp] Error during option fetch: $e")
+                Log.e(TAG, "Error during option fetch", e)
             }
         }
+
+        client.init()
     }
 
     /**
@@ -59,36 +70,45 @@ class MainActivity : AppCompatActivity() {
      */
     private fun handleAuthStates(update: TdApi.Update) {
         if (update is TdApi.UpdateAuthorizationState) {
-            when (val state = update.authorizationState) {
+            when (update.authorizationState) {
                 is TdApi.AuthorizationStateWaitPhoneNumber -> {
                     // Send phone number (in actual apps, prompt user here)
-                    println("[SampleApp] State: Waiting for phone number. Send via client.send(...)")
+                    Log.d(TAG, "State: Waiting for phone number. Send via client.send(...)")
                 }
                 is TdApi.AuthorizationStateWaitCode -> {
                     // Send verification code (in actual apps, prompt user here)
-                    println("[SampleApp] State: Waiting for OTP code.")
+                    Log.d(TAG, "State: Waiting for OTP code.")
                 }
                 is TdApi.AuthorizationStateReady -> {
-                    println("[SampleApp] State: Authorized successfully.")
+                    Log.d(TAG, "State: Authorized successfully.")
                 }
                 is TdApi.AuthorizationStateLoggingOut -> {
-                    println("[SampleApp] State: Logging out.")
+                    Log.d(TAG, "State: Logging out.")
                 }
                 is TdApi.AuthorizationStateClosing -> {
-                    println("[SampleApp] State: Closing.")
+                    Log.d(TAG, "State: Closing.")
                 }
                 is TdApi.AuthorizationStateClosed -> {
-                    println("[SampleApp] State: Closed.")
+                    Log.d(TAG, "State: Closed.")
                 }
             }
         }
     }
 
     override fun onDestroy() {
-        super.onDestroy()
-        if (!isChangingConfigurations) {
-            // Release resources only when finishing, not during configuration changes (e.g. rotation)
+        // Always close so configuration changes do not leak a second TdClient on the same filesDir.
+        // Production apps should retain a single TdClient in Application or a ViewModel.
+        if (::client.isInitialized) {
             client.close()
         }
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "SampleApp"
+        // Obtain apiId and apiHash from https://my.telegram.org (App configuration)
+        // and supply them via BuildConfig or local configuration before connecting.
+        const val TELEGRAM_API_ID = 0
+        const val TELEGRAM_API_HASH = ""
     }
 }

@@ -21,7 +21,10 @@ android {
 
 dependencies {
     api(project(":core"))
-    implementation(libs.kotlinx.coroutines)
+    val coroutinesVersion = requireNotNull(libs.kotlinx.coroutines.get().version) {
+        "Missing version for libs.kotlinx.coroutines"
+    }
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
@@ -32,7 +35,7 @@ mavenPublishing {
     coordinates(
         groupId = "io.github.tdlib-android",
         artifactId = "ktx",
-        version = File(rootDir, "VERSION").readText().trim()
+        version = providers.fileContents(layout.projectDirectory.file("../VERSION")).asText.map { it.trim() }.get()
     )
     pom {
         name.set("tdlib-android-ktx")

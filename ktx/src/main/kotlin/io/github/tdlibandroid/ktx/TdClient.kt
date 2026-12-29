@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.*
 import org.drinkless.tdlib.Client
 import org.drinkless.tdlib.TdApi
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -41,14 +40,41 @@ class TdClient(
     )
     val errors: SharedFlow<Throwable> = _errors.asSharedFlow()
 
+    private enum class State {
+        NEW,
+        INITING,
+        OPEN,
+        CLOSED
+    }
+
+    internal interface TdNativeClient {
+        fun <T : TdApi.Object> send(function: TdApi.Function<T>, handler: (TdApi.Object?) -> Unit)
+        fun sendClose()
+    }
+
+    private class RealTdNativeClient(private val client: Client) : TdNativeClient {
+        override fun <T : TdApi.Object> send(function: TdApi.Function<T>, handler: (TdApi.Object?) -> Unit) {
+            client.send(function) { result -> handler(result) }
+        }
+
+        override fun sendClose() {
+            client.send(TdApi.Close(), null, null)
+        }
+    }
+
+    private data class PendingRequest(
+        val id: Long,
+        val deferred: CompletableDeferred<TdApi.Object>,
+        val client: TdNativeClient
+    )
+
     // Pending request map: requestId → CompletableDeferred<TdApi.Object>
     private val pending = ConcurrentHashMap<Long, CompletableDeferred<TdApi.Object>>()
     private val requestId = AtomicLong(0)
-    private val initialized = AtomicBoolean(false)
+    private val stateLock = Any()
+    private var state: State = State.NEW
+    private var nativeClient: TdNativeClient? = null
     private val initDeferred = CompletableDeferred<Unit>()
-
-    @Volatile
-    private var nativeClient: Client? = null
 
     /**
      * Initialize TDLib. Must be called before any send().
@@ -56,28 +82,74 @@ class TdClient(
      * Sets up native client, log level, and database path.
      */
     fun init() {
-        if (!initialized.compareAndSet(false, true)) return
+        initWith()
+    }
 
-        try {
-            Client.execute(TdApi.SetLogVerbosityLevel(verbosityLevel))
-        } catch (e: Exception) {
-            println("[TdClient] Failed to set log verbosity level: $e")
+    internal fun initWith(
+        setLogLevel: () -> Unit = { Client.execute(TdApi.SetLogVerbosityLevel(verbosityLevel)) },
+        createClient: (
+            updateHandler: (TdApi.Object?) -> Unit,
+            updateExceptionHandler: (Throwable) -> Unit,
+            defaultExceptionHandler: (Throwable) -> Unit
+        ) -> TdNativeClient = { onUpdate, onUpdateError, onDefaultError ->
+            RealTdNativeClient(
+                Client.create(
+                    { update -> onUpdate(update) },
+                    { throwable -> onUpdateError(throwable) },
+                    { throwable -> onDefaultError(throwable) }
+                )
+            )
         }
-        nativeClient = Client.create(
-            { update ->
-                if (update is TdApi.Update) {
-                    _updates.tryEmit(update)
-                }
-            },
-            { throwable ->
-                // Update exception handler — log, don't crash
-                println("[TdClient] Update exception: $throwable")
-            },
-            { throwable ->
-                // Default exception handler
-                println("[TdClient] Default exception: $throwable")
+    ) {
+        synchronized(stateLock) {
+            if (state != State.NEW) return
+            state = State.INITING
+        }
+
+        val createdClient = try {
+            try {
+                setLogLevel()
+            } catch (e: Exception) {
+                _errors.tryEmit(e)
             }
-        )
+            createClient(
+                { update ->
+                    if (update is TdApi.Update) {
+                        _updates.tryEmit(update)
+                    }
+                },
+                { throwable ->
+                    _errors.tryEmit(throwable)
+                },
+                { throwable ->
+                    _errors.tryEmit(throwable)
+                }
+            )
+        } catch (t: Throwable) {
+            synchronized(stateLock) {
+                if (state == State.INITING) {
+                    state = State.CLOSED
+                }
+            }
+            scope.cancel()
+            initDeferred.completeExceptionally(t)
+            _errors.tryEmit(t)
+            throw t
+        }
+
+        val assigned = synchronized(stateLock) {
+            if (state == State.INITING) {
+                nativeClient = createdClient
+                state = State.OPEN
+                true
+            } else {
+                false
+            }
+        }
+        if (!assigned) {
+            sendCloseQuietly(createdClient)
+            return
+        }
 
         // Set TDLib database directory
         scope.launch {
@@ -102,9 +174,10 @@ class TdClient(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _errors.tryEmit(e)
-                initDeferred.completeExceptionally(e)
-                println("[TdClient] Failed to set parameters: $e")
+                if (!isClosed()) {
+                    _errors.tryEmit(e)
+                    initDeferred.completeExceptionally(e)
+                }
             }
         }
     }
@@ -127,48 +200,78 @@ class TdClient(
      */
     @Suppress("UNCHECKED_CAST")
     suspend fun <T : TdApi.Object> send(function: TdApi.Function<T>): T {
-        val client = nativeClient
-            ?: throw IllegalStateException("TdClient not initialized. Call init() first.")
-
-        val id = requestId.incrementAndGet()
-        val deferred = CompletableDeferred<TdApi.Object>()
-        pending[id] = deferred
-        deferred.invokeOnCompletion { pending.remove(id) }
+        val request = synchronized(stateLock) {
+            when (state) {
+                State.NEW, State.INITING ->
+                    throw IllegalStateException("TdClient not initialized. Call init() first.")
+                State.CLOSED ->
+                    throw IllegalStateException("TdClient is closed.")
+                State.OPEN -> {
+                    val client = nativeClient
+                        ?: throw IllegalStateException("TdClient not initialized. Call init() first.")
+                    val id = requestId.incrementAndGet()
+                    val deferred = CompletableDeferred<TdApi.Object>()
+                    pending[id] = deferred
+                    PendingRequest(id, deferred, client)
+                }
+            }
+        }
+        request.deferred.invokeOnCompletion { pending.remove(request.id) }
 
         try {
-            client.send(function) { result ->
+            request.client.send(function) { result ->
                 when (result) {
-                    is TdApi.Error -> deferred.completeExceptionally(
+                    is TdApi.Error -> request.deferred.completeExceptionally(
                         TdException(result.code, result.message)
                     )
-                    else -> deferred.complete(result)
+                    null -> request.deferred.completeExceptionally(
+                        IllegalStateException("TDLib returned null response.")
+                    )
+                    else -> request.deferred.complete(result)
                 }
             }
         } catch (t: Throwable) {
-            pending.remove(id)
+            pending.remove(request.id)
+            request.deferred.cancel()
             throw t
         }
 
-        return deferred.await() as T
+        return request.deferred.await() as T
     }
 
     /**
      * Close TDLib client and release all resources.
-     * After close(), this instance cannot be reused.
+     * Idempotent. After close(), this instance cannot be reused.
      */
     fun close() {
-        try {
-            nativeClient?.send(TdApi.Close(), null, null)
-        } catch (e: Exception) {
-            println("[TdClient] Failed to send Close command: $e")
+        val clientToClose: TdNativeClient?
+        val pendingToCancel: List<CompletableDeferred<TdApi.Object>>
+        synchronized(stateLock) {
+            if (state == State.CLOSED) return
+            state = State.CLOSED
+            clientToClose = nativeClient
+            nativeClient = null
+            pendingToCancel = pending.values.toList()
+            pending.clear()
         }
         initDeferred.cancel(CancellationException("TdClient closed"))
         scope.cancel()
-        nativeClient = null
-        pending.forEach { (_, deferred) ->
+        pendingToCancel.forEach { deferred ->
             deferred.completeExceptionally(CancellationException("TdClient closed"))
         }
-        pending.clear()
+        if (clientToClose != null) {
+            sendCloseQuietly(clientToClose)
+        }
+    }
+
+    private fun isClosed(): Boolean = synchronized(stateLock) { state == State.CLOSED }
+
+    private fun sendCloseQuietly(client: TdNativeClient) {
+        try {
+            client.sendClose()
+        } catch (e: Exception) {
+            _errors.tryEmit(e)
+        }
     }
 
     internal fun emitUpdate(update: TdApi.Update): Boolean = _updates.tryEmit(update)
@@ -179,10 +282,25 @@ class TdClient(
 /**
  * Exception thrown when TDLib returns TdApi.Error.
  */
-class TdException(val code: Int, override val message: String) : Exception(message) {
-    val isFloodWait: Boolean get() = message.startsWith("FLOOD_WAIT_")
-    val floodWaitSeconds: Long get() = if (isFloodWait) message.removePrefix("FLOOD_WAIT_").trim().toLongOrNull() ?: 0L else 0L
+class TdException(val code: Int, message: String?) : Exception(message.orEmpty()) {
+    override val message: String = message.orEmpty()
+    val isFloodWait: Boolean
+        get() = message.startsWith(FLOOD_WAIT_PREFIX, ignoreCase = true) ||
+            (code == 429 && RETRY_AFTER_REGEX.containsMatchIn(message))
+    val floodWaitSeconds: Long
+        get() = when {
+            message.startsWith(FLOOD_WAIT_PREFIX, ignoreCase = true) ->
+                message.substring(FLOOD_WAIT_PREFIX.length).trim().toIntOrNull()?.toLong() ?: 0L
+            code == 429 ->
+                RETRY_AFTER_REGEX.find(message)?.groupValues?.get(1)?.toIntOrNull()?.toLong() ?: 0L
+            else -> 0L
+        }
     val isUnauthorized: Boolean get() = code == 401
+
+    private companion object {
+        const val FLOOD_WAIT_PREFIX = "FLOOD_WAIT_"
+        val RETRY_AFTER_REGEX = Regex("""retry\s+after\s+(\d+)""", RegexOption.IGNORE_CASE)
+    }
 }
 
 /**
@@ -210,9 +328,9 @@ inline fun <reified T : TdApi.Update> TdClient.updatesOf(): Flow<T> =
  */
 fun TdClient.trackFile(fileId: Int): Flow<TdApi.File> =
     updatesOf<TdApi.UpdateFile>()
-        .map { it.file }
+        .mapNotNull { it.file }
         .filter { it.id == fileId }
         .transformWhile {
             emit(it)
-            it.local.isDownloadingActive || it.remote.isUploadingActive
+            (it.local?.isDownloadingActive == true) || (it.remote?.isUploadingActive == true)
         }

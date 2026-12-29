@@ -10,11 +10,31 @@ import kotlinx.coroutines.test.runTest
 import org.drinkless.tdlib.TdApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TdClientTest {
+
+    private class FakeTdNativeClient(
+        private val onSend: (TdApi.Function<*>, (TdApi.Object?) -> Unit) -> Unit = { _, handler ->
+            handler(TdApi.Ok())
+        }
+    ) : TdClient.TdNativeClient {
+        val closeCalls = AtomicInteger(0)
+
+        override fun <T : TdApi.Object> send(function: TdApi.Function<T>, handler: (TdApi.Object?) -> Unit) {
+            onSend(function, handler)
+        }
+
+        override fun sendClose() {
+            closeCalls.incrementAndGet()
+        }
+    }
 
     @Test
     fun sendBeforeInitThrowsAndDoesNotLeakPending() = runTest {
@@ -34,7 +54,187 @@ class TdClientTest {
     fun closeBeforeInitIsSafe() {
         val client = TdClient(filesDir = "/tmp/tdlib-test")
         client.close()
+        client.close()
         assertEquals(0, client.pendingCount())
+    }
+
+    @Test
+    fun sendAfterCloseThrowsAndDoesNotLeakPending() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        client.close()
+        var threw = false
+        try {
+            client.send(TdApi.GetOption("version"))
+        } catch (e: IllegalStateException) {
+            threw = true
+        }
+        assertTrue(threw)
+        assertEquals(0, client.pendingCount())
+    }
+
+    @Test
+    fun closeIsIdempotentAndSendsCloseAtMostOnce() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        val fake = FakeTdNativeClient()
+        client.initWith(
+            setLogLevel = {},
+            createClient = { _, _, _ -> fake }
+        )
+
+        client.close()
+        client.close()
+        assertEquals(1, fake.closeCalls.get())
+
+        var threw = false
+        try {
+            client.send(TdApi.GetOption("version"))
+        } catch (e: IllegalStateException) {
+            threw = true
+        }
+        assertTrue(threw)
+        assertEquals(0, client.pendingCount())
+    }
+
+    @Test
+    fun doubleInitGuardCreatesClientOnce() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        val createCalls = AtomicInteger(0)
+        val fake = FakeTdNativeClient()
+
+        client.initWith(
+            setLogLevel = {},
+            createClient = { _, _, _ ->
+                createCalls.incrementAndGet()
+                fake
+            }
+        )
+        client.initWith(
+            setLogLevel = {},
+            createClient = { _, _, _ ->
+                createCalls.incrementAndGet()
+                fake
+            }
+        )
+
+        assertEquals(1, createCalls.get())
+        client.close()
+    }
+
+    @Test
+    fun initAfterCloseDoesNotCreateClient() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        val createCalls = AtomicInteger(0)
+        client.close()
+
+        client.initWith(
+            setLogLevel = {},
+            createClient = { _, _, _ ->
+                createCalls.incrementAndGet()
+                FakeTdNativeClient()
+            }
+        )
+
+        assertEquals(0, createCalls.get())
+    }
+
+    @Test
+    fun initRacingWithCloseClosesLateClientAndNeverAcceptsSend() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        val enteredCreate = CountDownLatch(1)
+        val allowCreateReturn = CountDownLatch(1)
+        val fake = FakeTdNativeClient()
+
+        val initThread = Thread {
+            client.initWith(
+                setLogLevel = {},
+                createClient = { _, _, _ ->
+                    enteredCreate.countDown()
+                    check(allowCreateReturn.await(5, TimeUnit.SECONDS))
+                    fake
+                }
+            )
+        }
+        initThread.start()
+        assertTrue(enteredCreate.await(5, TimeUnit.SECONDS))
+
+        client.close()
+        assertEquals(0, fake.closeCalls.get())
+
+        allowCreateReturn.countDown()
+        initThread.join(5000)
+        assertFalse(initThread.isAlive)
+        assertEquals(1, fake.closeCalls.get())
+
+        var threw = false
+        try {
+            client.send(TdApi.GetOption("version"))
+        } catch (e: IllegalStateException) {
+            threw = true
+        }
+        assertTrue(threw)
+        assertEquals(0, client.pendingCount())
+    }
+
+    @Test
+    fun exceptionHandlersEmitToErrorsFlow() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        val received = mutableListOf<Throwable>()
+        val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+            client.errors.take(2).toList(received)
+        }
+        var updateErrorHandler: ((Throwable) -> Unit)? = null
+        var defaultErrorHandler: ((Throwable) -> Unit)? = null
+
+        client.initWith(
+            setLogLevel = {},
+            createClient = { _, onUpdateError, onDefaultError ->
+                updateErrorHandler = onUpdateError
+                defaultErrorHandler = onDefaultError
+                FakeTdNativeClient()
+            }
+        )
+
+        val updateError = IllegalStateException("update boom")
+        val defaultError = IllegalArgumentException("default boom")
+        updateErrorHandler!!.invoke(updateError)
+        defaultErrorHandler!!.invoke(defaultError)
+
+        collectJob.join()
+        assertEquals(2, received.size)
+        assertSame(updateError, received[0])
+        assertSame(defaultError, received[1])
+        client.close()
+    }
+
+    @Test
+    fun sendCompletesExceptionallyOnNullErrorMessage() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        val fake = FakeTdNativeClient { function, handler ->
+            if (function is TdApi.SetTdlibParameters) {
+                handler(TdApi.Ok())
+            } else {
+                handler(TdApi.Error().apply {
+                    code = 500
+                    message = null
+                })
+            }
+        }
+        client.initWith(
+            setLogLevel = {},
+            createClient = { _, _, _ -> fake }
+        )
+        client.awaitInit()
+
+        var caught: TdException? = null
+        try {
+            client.send(TdApi.GetOption("version"))
+        } catch (e: TdException) {
+            caught = e
+        }
+        assertEquals(500, caught?.code)
+        assertEquals("", caught?.message)
+        assertEquals(0, client.pendingCount())
+        client.close()
     }
 
     @Test
@@ -138,6 +338,59 @@ class TdClientTest {
         assertEquals(2, tracked.size)
         assertTrue(tracked[0].local.isDownloadingActive)
         assertFalse(tracked[1].local.isDownloadingActive)
+        assertFalse(tracked[1].remote.isUploadingActive)
+        client.close()
+    }
+
+    @Test
+    fun trackFileHandlesNullFileAndNullLocalRemote() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        val tracked = mutableListOf<TdApi.File>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            client.trackFile(fileId = 42).toList(tracked)
+        }
+
+        client.emitUpdate(TdApi.UpdateFile().apply { file = null })
+        client.emitUpdate(TdApi.UpdateFile().apply {
+            file = TdApi.File().apply {
+                id = 42
+                local = null
+                remote = null
+            }
+        })
+
+        job.join()
+        assertEquals(1, tracked.size)
+        assertEquals(42, tracked[0].id)
+        client.close()
+    }
+
+    @Test
+    fun trackFileContinuesWhileRemoteUploadingWithNullLocal() = runTest {
+        val client = TdClient(filesDir = "/tmp/tdlib-test", dispatcher = UnconfinedTestDispatcher(testScheduler))
+        val tracked = mutableListOf<TdApi.File>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            client.trackFile(fileId = 42).toList(tracked)
+        }
+
+        client.emitUpdate(TdApi.UpdateFile().apply {
+            file = TdApi.File().apply {
+                id = 42
+                local = null
+                remote = TdApi.RemoteFile().apply { isUploadingActive = true }
+            }
+        })
+        client.emitUpdate(TdApi.UpdateFile().apply {
+            file = TdApi.File().apply {
+                id = 42
+                local = null
+                remote = TdApi.RemoteFile().apply { isUploadingActive = false }
+            }
+        })
+
+        job.join()
+        assertEquals(2, tracked.size)
+        assertTrue(tracked[0].remote.isUploadingActive)
         assertFalse(tracked[1].remote.isUploadingActive)
         client.close()
     }
