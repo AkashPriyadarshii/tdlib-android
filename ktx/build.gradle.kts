@@ -21,10 +21,7 @@ android {
 
 dependencies {
     api(project(":core"))
-    val coroutinesVersion = requireNotNull(libs.kotlinx.coroutines.get().version) {
-        "Missing version for libs.kotlinx.coroutines"
-    }
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
+    implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
