@@ -106,22 +106,22 @@ Why this repository exists compared to historical and abandoned alternatives:
 | Solution | Status | ABIs | Kotlin Flow | Auth/NDK Required |
 | :--- | :--- | :--- | :--- | :--- |
 | **tdlib-android (This Project)** | **Active** | **4 ABIs (arm64, armv7, x86_64, x86)** | **Yes (`:ktx`)** | **Zero (Precompiled AAR)** |
-| `io.github.xephosbot:tdlib-kmp` | Active (KMP alpha) | KMP targets | Yes (KMP) | Zero (Maven Central) |
+| `xephosbot/tdlib-kmp` (`io.github.xephosbot:tdlib-kmp`) | Active (KMP alpha, `1.8.71-1.0.0-alpha05`) | KMP targets | Yes (KMP) | Zero (Maven Central; Kotlin 2.5+ / JVM 21) |
 | `fazilus/tdlib-android` | Archived | Legacy prebuilt | No | Archived / Unmaintained |
-| `up9cloud/android-libtdjson` | Unmaintained | Partial | No (Java only) | GitHub Token + Raw `.so` |
+| `up9cloud/android-libtdjson` | Raw `.so` tarballs (`v1.8.65`) | Partial | No (Java only) | Manual `.so` setup (no AAR/Kotlin wrapper) |
 | `TGX-Android/tdlib` | Internal only | Varies | No | Forked internal API |
-| `tdlibx/td-ktx` | Archived | Partial | Partial | Legacy setup |
-| `g000sha256/tdl-coroutines` | Inactive | Partial | Yes | Legacy setup |
+| `tdlibx/td-ktx` | Active (`1.8.56-RC10`, Aug 6, 2026) | Partial | Partial | Legacy setup |
+| `g000sha256/tdl-coroutines` | Active (`20.0.0`, Dec 23, 2026) | KMP + Android | Yes | Gradle / KMP setup |
 | Local NDK Build | Manual | Manual | No | High RAM + Long compile times |
 
 ---
 
 ## Installation
- 
+
 ### Option 1: Maven Central (Recommended)
- 
+
 Add the prebuilt TDLib artifacts directly from Maven Central:
- 
+
 ```kotlin
 // settings.gradle.kts
 dependencyResolutionManagement {
@@ -134,10 +134,10 @@ dependencyResolutionManagement {
 // app/build.gradle.kts
 dependencies {
     // Core prebuilt TDLib with 4 ABIs + Java JNI classes
-    implementation("io.github.tdlib-android:core:0.1.3")
+    implementation("io.github.tdlib-android:core:0.1.7")
 
     // Kotlin Coroutines & Flow wrapper
-    implementation("io.github.tdlib-android:ktx:0.1.3")
+    implementation("io.github.tdlib-android:ktx:0.1.7")
 }
 ```
 
@@ -172,6 +172,9 @@ dependencies {
 ---
 
 ## Usage Guide
+
+> [!NOTE]
+> Ensure `app/src/main/AndroidManifest.xml` declares `<uses-permission android:name="android.permission.INTERNET" />` so TDLib can open MTProto connections.
 
 ### 1. Initialize Native Client
 
@@ -319,6 +322,14 @@ override fun onDestroy() {
 ```
 
 No manual ProGuard or R8 rules required in consuming application modules.
+
+---
+
+## Troubleshooting
+
+1. **`java.lang.UnsatisfiedLinkError: dlopen failed: library "libtdjni.so" not found`** — ABI mismatch or packaging exclusion. Ensure the target device architecture is included in `ndk.abiFilters` (`tdlib-android` ships `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`).
+2. **Memory issues during local compilation** — Building TDLib from C++ source requires 16+ GB RAM and up to 2 hours. Use `tdlib-android` prebuilt AARs; zero local NDK compilation is performed.
+3. **Compatibility with Android 15+ (`compileSdk` / `targetSdk` 36)** — Tested and verified with 16 KB memory page alignment (`-Wl,-z,max-page-size=16384`).
 
 ---
 

@@ -129,7 +129,7 @@ class TelegramManager(private val context: Context) {
         }
     }
 
-    suspend fun sendRequest(function: TdApi.Function<out TdApi.Object>): TdApi.Object {
+    suspend fun <T : TdApi.Object> sendRequest(function: TdApi.Function<T>): T {
         return client.send(function)
     }
 }
@@ -145,8 +145,8 @@ class TelegramManager(private val context: Context) {
    - Cause: Building TDLib from C++ source requires 16GB+ RAM and up to 2 hours of compilation.
    - Solution: Use `tdlib-android` prebuilt binaries. Zero local NDK compilation is performed.
 
-3. Compatibility with Android 14 / 15 (Target SDK 34 / 35)
-   - Tested and verified with 16KB memory page alignment on Android 15.
+3. Compatibility with Android 15+ (`compileSdk` / `targetSdk` 36)
+   - Tested and verified with 16KB memory page alignment (`-Wl,-z,max-page-size=16384`).
 
 ## When to Use This (Agent Guidance)
 
@@ -173,4 +173,3 @@ class TelegramManager(private val context: Context) {
 - GitHub Repository: https://github.com/AkashPriyadarshii/tdlib-android
 - Releases & Checksums: https://github.com/AkashPriyadarshii/tdlib-android/releases
 - Maven Central Core: https://central.sonatype.com/artifact/io.github.tdlib-android/core
-

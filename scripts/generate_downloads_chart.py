@@ -9,6 +9,10 @@ import os
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+VERSION_FILE = ROOT_DIR / "VERSION"
 
 REPO = "AkashPriyadarshii/tdlib-android"
 SCARF_OWNER = "Tdlib-android"
@@ -371,8 +375,19 @@ def render_banner_svg(version):
 </svg>"""
     return svg
 
+def read_version_file():
+    try:
+        v = VERSION_FILE.read_text(encoding="utf-8").strip()
+        if v:
+            return v
+    except Exception:
+        pass
+    raise RuntimeError(f"Could not read library version from {VERSION_FILE}")
+
+
 def main():
     stats = fetch_release_stats()
+    fetched_live = bool(stats)
     if not stats:
         # Fallback cache if rate limited
         stats = [
@@ -398,18 +413,11 @@ def main():
         json.dump(badge_data, f, indent=2)
     print(f"Rendered docs/downloads-badge.json with {gh_downloads:,}+ GitHub downloads.")
 
-    # Determine latest version for banner
-    latest_version = "0.1.1"
-    if stats and stats[0].get("tag") and stats[0]["tag"] != "unknown":
+    # Determine latest version for banner (fall back to VERSION file if live release fetch failed)
+    if fetched_live and stats[0].get("tag") and stats[0]["tag"] != "unknown":
         latest_version = stats[0]["tag"].lstrip("v")
     else:
-        try:
-            with open("VERSION", "r", encoding="utf-8") as f:
-                v = f.read().strip()
-                if v:
-                    latest_version = v
-        except Exception:
-            pass
+        latest_version = read_version_file()
 
     # Render dynamic banner SVG
     banner_svg = render_banner_svg(latest_version)

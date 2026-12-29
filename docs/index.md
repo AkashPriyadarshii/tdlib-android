@@ -16,9 +16,9 @@
 Compiling TDLib locally requires 16+ GB RAM, a full NDK toolchain, and hours of build time that easily causes OOM crashes on standard developer machines. tdlib-android offloads compilation to automated GitHub Actions CI pipelines:
 - Watchdog cron polls TDLib upstream master daily at 06:00 UTC.
 - Docker matrix compiles all 4 native architectures with pinned NDK r27c.
-- Binary verification gates validate ELF headers using `readelf -h`.
-- Automated PR with full diff and checksums opens for human review.
-- Merging publishes signed AARs directly to Maven Central.
+- Binary verification gates validate ELF headers using `readelf -h` and 16 KB alignment via `readelf -lW`.
+- Local Gradle smoke test compiles against the freshly built `:core` and `:ktx` AARs.
+- Passing builds automatically publish signed AARs to Maven Central, create a GitHub Release, and run a post-publish Maven Central smoke test.
 
 ---
 

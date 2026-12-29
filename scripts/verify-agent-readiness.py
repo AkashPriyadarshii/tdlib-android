@@ -12,6 +12,7 @@ Automated verification suite for tdlib-android agent readiness:
 
 import sys
 import os
+import re
 import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -77,18 +78,22 @@ def main():
             pass_test(f"{ta}.md length is {len(md_content)} characters (>= 500)")
 
     # 3. Mandatory Footer Columns Verification
-    print("\n--- 3. Mandatory Website Footer Columns (Akash Identity Rule 12) ---")
+    print("\n--- 3. Mandatory Website Footer Columns ---")
     html_pages_to_check = ["index.html", "setup.html", "about.html", "contact.html", "privacy.html", "404.html"]
     for page in html_pages_to_check:
         content = (DOCS_DIR / page).read_text(encoding="utf-8")
-        has_ecosystem = "design-genius" in content and "akash-design-engineering" in content and "kharcha" in content
-        has_author = "Patna, Bihar, India" in content and "akashpriyadarshi.vercel.app" in content
-        has_social = "@Akash__ydv001" in content or "Akash__ydv001" in content
+        has_ecosystem = (
+            "design-genius" in content
+            and "kharcha" in content
+            and "central.sonatype.com/artifact/io.github.tdlib-android/core" in content
+        )
+        has_author = "Patna, India" in content and "akashpriyadarshi.is-a.dev" in content
+        has_social = "Akash__ydv001" in content and "linkedin.com/in/akashpriyadarshii" in content
 
         if not (has_ecosystem and has_author and has_social):
-            failures += fail_test(f"{page} mandatory footer columns", "Missing one or more required columns (Ecosystem, Author, Social)")
+            failures += fail_test(f"{page} mandatory footer columns", "Missing one or more required columns (Ecosystem, Maintainer/Author, Social)")
         else:
-            pass_test(f"{page} includes mandatory Ecosystem, Author, and Social columns")
+            pass_test(f"{page} includes mandatory Ecosystem, Maintainer, and Social columns")
 
     # 4. Agent Instructions & When-to-Use (Requirement 4)
     print("\n--- 4. Agent Instructions & When-To-Use (Requirement 4) ---")
@@ -187,24 +192,50 @@ def main():
     else:
         failures += fail_test("index.html meta tag", "Missing application-name meta tag")
 
-    if '"alternateName": ["TDLib Android", "tdlib android"' in index_html:
-        pass_test("index.html Schema.org contains alternateName aliases for tdlib-android")
+    ld_match = re.search(
+        r'<script type="application/ld\+json">\s*(\{.*?\})\s*</script>',
+        index_html,
+        re.DOTALL,
+    )
+    if not ld_match:
+        failures += fail_test("index.html Schema.org JSON-LD", "Missing JSON-LD script block")
     else:
-        failures += fail_test("index.html Schema.org alternateName", "Missing alternateName in JSON-LD")
+        try:
+            ld_data = json.loads(ld_match.group(1))
+            graph = ld_data.get("@graph", [])
+            types = {node.get("@type") for node in graph if isinstance(node, dict)}
+            expected_types = {"SoftwareApplication", "FAQPage", "Organization"}
+            if expected_types.issubset(types):
+                pass_test("index.html Schema.org declares SoftwareApplication, FAQPage, and Organization types")
+            else:
+                failures += fail_test("index.html Schema.org types", f"Expected {sorted(expected_types)}, got {sorted(t for t in types if t)}")
 
-    if '"SoftwareSourceCode"' in index_html and '"WebSite"' in index_html:
-        pass_test("index.html Schema.org declares SoftwareSourceCode and WebSite types")
-    else:
-        failures += fail_test("index.html Schema.org types", "Missing SoftwareSourceCode type")
+            app_node = next((n for n in graph if n.get("@type") == "SoftwareApplication"), {})
+            alt_names = app_node.get("alternateName", [])
+            if "TDLib Android" in alt_names and "tdlib android" in alt_names:
+                pass_test("index.html Schema.org contains alternateName aliases for tdlib-android")
+            else:
+                failures += fail_test("index.html Schema.org alternateName", "Missing expected alternateName aliases in SoftwareApplication")
+        except json.JSONDecodeError as e:
+            failures += fail_test("index.html Schema.org JSON-LD", f"Invalid JSON: {e}")
 
     # 8. Sitemap and Robots
     print("\n--- 8. Sitemap & Robots Completeness ---")
     sitemap_text = (DOCS_DIR / "sitemap.xml").read_text(encoding="utf-8")
-    for ep in ["/", "/setup", "/about", "/contact", "/privacy", "/agent-instructions", "/llms.txt"]:
-        if f"https://tdlib-android.vercel.app{ep}" in sitemap_text:
+    try:
+        sitemap_root = ET.fromstring(sitemap_text)
+        ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = {el.text.strip() for el in sitemap_root.findall("sm:url/sm:loc", ns) if el.text}
+    except ET.ParseError as e:
+        locs = set()
+        failures += fail_test("sitemap.xml XML syntax", str(e))
+
+    for ep in ["/", "/setup", "/about", "/contact", "/privacy", "/agent-instructions.md", "/llms.txt"]:
+        expected_loc = f"https://tdlib-android.vercel.app{ep}"
+        if expected_loc in locs:
             pass_test(f"sitemap.xml contains {ep}")
         else:
-            failures += fail_test(f"sitemap.xml {ep}", f"Missing endpoint {ep}")
+            failures += fail_test(f"sitemap.xml {ep}", f"Missing endpoint {expected_loc}")
 
     robots_text = (DOCS_DIR / "robots.txt").read_text(encoding="utf-8")
     if "GPTBot" in robots_text and "ClaudeBot" in robots_text and "Sitemap: https://tdlib-android.vercel.app/sitemap.xml" in robots_text:

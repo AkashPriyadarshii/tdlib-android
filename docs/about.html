@@ -102,7 +102,7 @@
   <h2>The Origin &amp; The Problem</h2>
   <p>Compiling TDLib from C++ source is notoriously demanding. It requires the Android NDK toolchain, CMake, OpenSSL, zlib, and at least 16 GB of RAM. On constrained laptops, compiling TDLib triggers out-of-memory crashes, pegs CPU cores for hours, and produces multi-gigabyte build trees.</p>
   <p>Before <code class="inline">tdlib-android</code>, developers were left with frozen forks, outdated binaries missing Telegram security fixes, or manual <code class="inline">.so</code> copying that broke ABI compatibility.</p>
-  <p><code class="inline">tdlib-android</code> was built on a Windows 11 machine with 4 GB of RAM — hardware where local TDLib compilation is physically impossible. Its core principle is deterministic cloud CI: a daily watchdog checks upstream TDLib at 06:00 UTC, kicks off parallel Docker matrix builds, verifies native ELF headers across all 4 ABIs, opens a review-ready PR with checksums, and publishes signed AARs to Maven Central.</p>
+  <p><code class="inline">tdlib-android</code> was built on a Windows 11 machine with 4 GB of RAM — hardware where local TDLib compilation is physically impossible. Its core principle is deterministic cloud CI: a daily watchdog checks upstream TDLib at 06:00 UTC, kicks off parallel Docker matrix builds, verifies native ELF headers across all 4 ABIs, runs local Gradle smoke tests, and publishes signed AARs to Maven Central and GitHub Releases.</p>
 
   <h2>Build Specification Datasheet</h2>
   <div class="twrap">

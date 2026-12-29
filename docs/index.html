@@ -63,7 +63,7 @@ Description: CI-built TDLib AARs (arm64-v8a, armeabi-v7a, x86_64, x86), 16KB pag
         {"@type": "Question", "name": "Do I need the Android NDK to use TDLib?", "acceptedAnswer": {"@type": "Answer", "text": "No. tdlib-android ships TDLib as prebuilt signed AARs on Maven Central - one Gradle dependency, zero NDK, zero source compilation."}},
         {"@type": "Question", "name": "Which ABIs does tdlib-android support?", "acceptedAnswer": {"@type": "Answer", "text": "All four: arm64-v8a, armeabi-v7a, x86_64 and x86. Every build is verified with readelf -h before publish."}},
         {"@type": "Question", "name": "Is tdlib-android 16KB page aligned?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. AARs are 16KB page aligned, forward compatible with Android 15 and target SDK 36."}},
-        {"@type": "Question", "name": "Does tdlib-android track upstream TDLib releases?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. A scheduled workflow polls TDLib master daily at 06:00 UTC and opens a review-ready PR with diff and checksums on change."}}
+        {"@type": "Question", "name": "Does tdlib-android track upstream TDLib releases?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. A scheduled workflow polls TDLib master daily at 06:00 UTC, builds all 4 ABIs, verifies ELF headers and 16KB alignment, and auto-publishes signed AARs to Maven Central and GitHub Releases."}}
       ]
     },
     {
@@ -179,8 +179,8 @@ CoroutineScope(Dispatchers.IO).<span class="f">launch</span> {
         <div class="v"><b>Matrix build</b><p>All four native architectures compile in parallel with pinned NDK r27c (<code class="mono">27.2.12479018</code>) and OpenSSL 3.5.9.</p></div>
         <button type="button" class="k neck-row-btn" aria-pressed="false" data-gate-label="gate 03 · readelf -h &amp; -lW gate" data-gate-cmd="./scripts/verify-abi-count.sh downloaded_artifacts/ # AArch64, ARM, X86-64, 80386 + 0x4000 align">gate · readelf</button>
         <div class="v"><b>Binary verification</b><p>ELF headers are validated with <code>readelf -h</code> and 64-bit <code>LOAD</code> segments are verified <code>0x4000</code> aligned via <code>readelf -lW</code>.</p></div>
-        <button type="button" class="k gate-final neck-row-btn" aria-pressed="false" data-gate-label="gate 04 · maven central publish" data-gate-cmd="./gradlew publishAllPublicationsToMavenCentralRepository # io.github.tdlib-android:0.1.7">PR → merge</button>
-        <div class="v gate-final"><b>Human review, then publish</b><p>An automated PR carries the schema diff plus SHA-256 checksums. Merging publishes signed AARs straight to Maven Central.</p></div>
+        <button type="button" class="k gate-final neck-row-btn" aria-pressed="false" data-gate-label="gate 04 · maven central publish" data-gate-cmd="./gradlew publishAllPublicationsToMavenCentralRepository # io.github.tdlib-android:0.1.7">auto-publish</button>
+        <div class="v gate-final"><b>Sign, release, then smoke-test</b><p>Once all 4 ABIs and local smoke tests pass, CI publishes signed AARs to Maven Central, creates the GitHub Release, and verifies propagation.</p></div>
       </div>
       <div class="gate-preview" aria-live="polite">
         <div class="gate-preview-head">

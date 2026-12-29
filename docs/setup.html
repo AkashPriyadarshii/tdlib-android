@@ -196,7 +196,10 @@ dependencies {
         <span class="code-lang">MainActivity.kt · :ktx</span>
         <button type="button" class="copy-btn" data-copy aria-label="Copy Kotlin TdClient initialization snippet">Copy</button>
       </div>
-      <pre><code class="language-kotlin"><span class="d">// 1. Initialize TdClient (storage path + credentials)</span>
+      <pre><code class="language-kotlin"><span class="d">// 1. Load native JNI library</span>
+System.loadLibrary("tdjni")
+
+<span class="d">// 2. Initialize TdClient (storage path + credentials)</span>
 val client = TdClient(
     filesDir = File(context.filesDir, "tdlib").absolutePath,
     apiId = BuildConfig.TELEGRAM_API_ID,
@@ -205,7 +208,7 @@ val client = TdClient(
 )
 client.init()
 
-<span class="d">// 2. Collect MTProto updates reactively via Flow</span>
+<span class="d">// 3. Collect MTProto updates reactively via Flow</span>
 CoroutineScope(Dispatchers.IO).launch {
     client.updates.collect { update ->
         when (update) {
