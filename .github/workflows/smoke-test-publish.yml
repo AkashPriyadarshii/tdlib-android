@@ -22,8 +22,11 @@ permissions:
 jobs:
   smoke-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           java-version: '17'
@@ -37,20 +40,26 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
+          set -euo pipefail
           # inputs.version is wrapper version (0.1.x), fallback to VERSION file
           VERSION="${INPUT_VERSION:-}"
-          if [ -z "$VERSION" ]; then VERSION=$(cat VERSION | tr -d ' \n'); fi
+          if [ -z "$VERSION" ]; then VERSION=$(tr -d '[:space:]' < VERSION); fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid version '$VERSION' (expected semver X.Y.Z)" >&2
+            exit 1
+          fi
           URL="https://repo1.maven.org/maven2/io/github/tdlib-android/core/$VERSION/core-$VERSION.pom"
           SEARCH_URL="https://search.maven.org/solrsearch/select?q=g:%22io.github.tdlib-android%22+AND+a:%22core%22+AND+v:%22$VERSION%22&rows=1&wt=json"
           echo "Polling Maven Central for $URL..."
           for i in {1..60}; do
-            STATUS=$(curl --max-time 15 -o /dev/null -s -w "%{http_code}\n" "$URL" || echo "000")
-            if [ "$STATUS" -eq 200 ]; then
+            STATUS=$(curl --max-time 15 -o /dev/null -s -w "%{http_code}" "$URL" || true)
+            STATUS="${STATUS:-000}"
+            if [ "$STATUS" = "200" ]; then
               echo "Artifact found on Maven Central! Proceeding."
               exit 0
             fi
             # Fallback: check search index (covers portal staging delay)
-            if curl --max-time 15 -s "$SEARCH_URL" | grep -q "\"v\":\"$VERSION\""; then
+            if curl --max-time 15 -sf "$SEARCH_URL" | jq -e --arg v "$VERSION" '.response.docs | any(.v == $v)' >/dev/null 2>&1; then
               echo "Artifact found via search index! Proceeding."
               exit 0
             fi
@@ -58,8 +67,8 @@ jobs:
             echo "If this persists, check Central Portal deployment status for $VERSION."
             sleep 30
           done
-          echo "Timeout waiting for Maven Central propagation."
-          echo "Check https://central.sonatype.com/publishing/deployments and confirm autoPublish is enabled."
+          echo "Timeout waiting for Maven Central propagation." >&2
+          echo "Check https://central.sonatype.com/publishing/deployments and confirm autoPublish is enabled." >&2
           exit 1
 
       - name: Pull artifact from Maven Central and test
@@ -67,8 +76,13 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
+          set -euo pipefail
           VERSION="${INPUT_VERSION:-}"
-          if [ -z "$VERSION" ]; then VERSION=$(cat VERSION | tr -d ' \n'); fi
+          if [ -z "$VERSION" ]; then VERSION=$(tr -d '[:space:]' < VERSION); fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid version '$VERSION' (expected semver X.Y.Z)" >&2
+            exit 1
+          fi
           echo "=== Setting up robust Maven Central smoke test for version $VERSION ==="
           mkdir -p /tmp/smoke_test/app/src/main/java/io/github/tdlibandroid/smoke
 
@@ -80,6 +94,7 @@ jobs:
 
           cat > /tmp/smoke_test/gradle.properties << 'EOF'
           android.useAndroidX=true
+          android.suppressUnsupportedCompileSdk=36
           EOF
           sed -i 's/^          //' /tmp/smoke_test/gradle.properties
 
@@ -101,7 +116,6 @@ jobs:
           }
           include(":app")
           EOF
-          # Strip heredoc indentation
           sed -i 's/^          //' /tmp/smoke_test/settings.gradle.kts
 
           # 2. build.gradle.kts (root)
@@ -119,11 +133,11 @@ jobs:
           }
           android {
               namespace = "io.github.tdlibandroid.smoke"
-              compileSdk = 34
+              compileSdk = 36
               defaultConfig {
                   applicationId = "io.github.tdlibandroid.smoke"
                   minSdk = 26
-                  targetSdk = 34
+                  targetSdk = 36
               }
           }
           dependencies {
@@ -158,12 +172,12 @@ jobs:
 
       - name: Open issue if smoke test failed
         if: failure()
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_VERSION: ${{ inputs.version }}
           WAIT_OUTCOME: ${{ steps.wait.outcome }}
         run: |
+          set -euo pipefail
           if [ "$WAIT_OUTCOME" = "failure" ]; then
             TITLE="PUBLISH TIMEOUT: v${INPUT_VERSION} not yet on Maven Central"
             BODY="Timed out waiting for v${INPUT_VERSION} to propagate to Maven Central (60 attempts). Check https://central.sonatype.com/publishing/deployments and re-run smoke-test-publish.yml once published."
@@ -171,8 +185,7 @@ jobs:
             TITLE="PUBLISH BROKEN: v${INPUT_VERSION} fails Maven Central smoke test"
             BODY="The published artifact on Maven Central (v${INPUT_VERSION}) fails to compile. Immediate attention needed. Consider deprecating this release."
           fi
-          gh issue create -R AkashPriyadarshii/tdlib-android \
+          gh issue create -R "$GITHUB_REPOSITORY" \
             --label "bug" \
             --title "$TITLE" \
-            --body "$BODY" \
-            || echo "Issue creation skipped (missing issues:write or duplicate)."
+            --body "$BODY"

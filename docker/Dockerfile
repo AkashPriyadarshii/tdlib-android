@@ -1,6 +1,6 @@
 FROM ubuntu:24.04 AS build
 
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -yq default-jdk g++ git gperf make perl php-cli unzip wget && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -yq default-jdk g++ git gperf make ninja-build perl php-cli unzip wget && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /home
 
@@ -19,10 +19,19 @@ RUN ./build-openssl.sh SDK "$ANDROID_NDK_VERSION" openssl "$OPENSSL_VERSION" "$B
 
 ARG CACHEBUST=1
 ARG TDLIB_VERSION=master
-RUN git clone https://github.com/tdlib/td.git && cd td && \
-    (git checkout "$TDLIB_VERSION" 2>/dev/null || git checkout "v${TDLIB_VERSION#v}" 2>/dev/null || git checkout master)
+RUN set -eu; \
+    git init td && cd td && git remote add origin https://github.com/tdlib/td.git; \
+    if git fetch --depth 1 origin "$TDLIB_VERSION"; then \
+        git checkout --detach FETCH_HEAD; \
+    elif git fetch --depth 1 origin "v${TDLIB_VERSION#v}"; then \
+        git checkout --detach FETCH_HEAD; \
+    else \
+        echo "ERROR: TDLib ref '$TDLIB_VERSION' (or 'v${TDLIB_VERSION#v}') not found in upstream repository." >&2; \
+        exit 1; \
+    fi
 
-# Copy our custom, parallelized and ABI-filtered build script to override the default one from cloned td
+# Copy our custom, parallelized and ABI-filtered build script alongside check-environment.sh
+COPY ./check-environment.sh td/example/android/check-environment.sh
 COPY ./build-tdlib.sh td/example/android/build-tdlib.sh
 
 ARG ANDROID_STL=c++_static

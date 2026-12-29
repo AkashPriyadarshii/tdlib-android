@@ -1,6 +1,10 @@
 name: Build TDLib Android AAR
 on:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - 'sample/**'
   workflow_call:
     inputs:
       new_version:
@@ -36,8 +40,11 @@ permissions:
 jobs:
   preflight:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           java-version: '17'
@@ -49,7 +56,7 @@ jobs:
       - name: Verify Gradle configuration and scripts
         run: |
           set -euo pipefail
-          for s in scripts/*.sh; do
+          for s in scripts/*.sh docker/*.sh; do
             bash -n "$s"
           done
           gradle wrapper --gradle-version 8.7 --no-daemon
@@ -58,6 +65,7 @@ jobs:
 
   build-abi:
     needs: [preflight]
+    timeout-minutes: 90
     strategy:
       matrix:
         abi: [arm64-v8a, armeabi-v7a, x86_64, x86]
@@ -65,11 +73,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
-      - name: Get version from file
+      - name: Get TDLib version from file
         id: get-ver
         run: |
-          VERSION=$(cat VERSION)
+          set -euo pipefail
+          VERSION=$(tr -d '[:space:]' < TDLIB_VERSION)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Add Swap Space (10GB)
@@ -96,8 +107,14 @@ jobs:
   package-and-publish:
     needs: [build-abi]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      wrapper_version: ${{ steps.set-ver.outputs.wrapper_version }}
+      tdlib_version: ${{ steps.set-ver.outputs.tdlib_version }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           java-version: '17'
@@ -106,11 +123,37 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Get version from file
-        id: get-ver
+      - name: Resolve and apply release version before building AARs
+        id: set-ver
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_NEW_VERSION: ${{ inputs.new_version }}
         run: |
-          VERSION=$(cat VERSION)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          CURRENT_WRAPPER=$(tr -d '[:space:]' < VERSION)
+          CURRENT_TDLIB=$(tr -d '[:space:]' < TDLIB_VERSION)
+          TDLIB_VER="${INPUT_NEW_VERSION:-$CURRENT_TDLIB}"
+
+          if ! [[ "$CURRENT_WRAPPER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid VERSION '$CURRENT_WRAPPER' (expected X.Y.Z)" >&2
+            exit 1
+          fi
+          if ! [[ "$TDLIB_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid TDLIB_VERSION '$TDLIB_VER' (expected X.Y.Z)" >&2
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            WRAPPER_VER="$CURRENT_WRAPPER"
+            echo "PR build — keeping wrapper version $WRAPPER_VER"
+          else
+            WRAPPER_VER=$(awk -F. '{print $1"."$2"."$3+1}' <<< "$CURRENT_WRAPPER")
+            echo "$WRAPPER_VER" > VERSION
+            echo "Bumped wrapper version before AAR build: $CURRENT_WRAPPER -> $WRAPPER_VER"
+          fi
+
+          echo "wrapper_version=$WRAPPER_VER" >> "$GITHUB_OUTPUT"
+          echo "tdlib_version=$TDLIB_VER" >> "$GITHUB_OUTPUT"
 
       - name: Download all ABI artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -121,24 +164,27 @@ jobs:
 
       - name: Verify 4 ABIs present and valid (readelf)
         run: |
+          set -euo pipefail
           chmod +x ./scripts/verify-abi-count.sh
           ./scripts/verify-abi-count.sh downloaded_artifacts/
 
-      - name: Stage .so files and TdApi.java
+      - name: Stage .so files and Java sources
         run: |
+          set -euo pipefail
           for ABI in arm64-v8a armeabi-v7a x86_64 x86; do
             mkdir -p "core/src/main/jniLibs/$ABI"
             cp "downloaded_artifacts/$ABI/libtdjni.so" "core/src/main/jniLibs/$ABI/"
           done
           mkdir -p core/src/main/java/org/drinkless/tdlib
           cp downloaded_artifacts/java/org/drinkless/tdlib/TdApi.java core/src/main/java/org/drinkless/tdlib/
-          cp downloaded_artifacts/java/org/drinkless/tdlib/Client.java core/src/main/java/org/drinkless/tdlib/ || echo "Client.java not present - using template"
+          cp downloaded_artifacts/java/org/drinkless/tdlib/Client.java core/src/main/java/org/drinkless/tdlib/
 
       - name: Verify TdApi.java is complete
         run: |
+          set -euo pipefail
           SIZE=$(stat -c%s core/src/main/java/org/drinkless/tdlib/TdApi.java)
           if [ "$SIZE" -lt 100000 ]; then
-            echo "ERROR: TdApi.java is too small (${SIZE} bytes) — likely incomplete"
+            echo "ERROR: TdApi.java is too small (${SIZE} bytes) — likely incomplete" >&2
             exit 1
           fi
 
@@ -147,46 +193,56 @@ jobs:
 
       - name: Build AAR
         run: |
+          set -euo pipefail
           chmod +x gradlew
-          ./gradlew :core:assembleRelease :ktx:assembleRelease
+          ./gradlew :core:assembleRelease :ktx:assembleRelease --no-daemon
 
       - name: Smoke test — load AAR
         run: |
+          set -euo pipefail
           chmod +x ./scripts/smoke-test.sh
           ./scripts/smoke-test.sh
 
-      - name: Compute checksums
+      - name: Stage release artifacts and verify checksums
         run: |
-          sha256sum core/build/outputs/aar/core-release.aar > core-release.aar.sha256
-          for ABI in arm64-v8a armeabi-v7a x86_64 x86; do
-            sha256sum "core/src/main/jniLibs/$ABI/libtdjni.so" >> checksums.txt
-          done
-
-      - name: Stage flat release artifacts
-        run: |
+          set -euo pipefail
           mkdir -p dist
           cp core/build/outputs/aar/core-release.aar dist/
           cp ktx/build/outputs/aar/ktx-release.aar dist/
-          cp checksums.txt dist/
+          tar -czf dist/tdlib-java.tar.gz -C core/src/main/java org/drinkless/tdlib/TdApi.java org/drinkless/tdlib/Client.java
+
+          (
+            cd dist
+            sha256sum core-release.aar ktx-release.aar tdlib-java.tar.gz > checksums.txt
+            sha256sum -c checksums.txt
+          )
+
+          : > dist/so-checksums.txt
+          for ABI in arm64-v8a armeabi-v7a x86_64 x86; do
+            sha256sum "core/src/main/jniLibs/$ABI/libtdjni.so" >> dist/so-checksums.txt
+          done
+          sha256sum -c dist/so-checksums.txt
 
       - name: Upload final AAR artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tdlib-android-aar-${{ inputs.new_version || steps.get-ver.outputs.version }}
+          name: tdlib-android-aar-${{ steps.set-ver.outputs.tdlib_version }}
           path: dist/
           retention-days: 30
 
       - name: Generate TdApi.java diff
         env:
           OLD_VER: ${{ inputs.old_version || 'unknown' }}
-          NEW_VER: ${{ inputs.new_version || steps.get-ver.outputs.version }}
+          NEW_VER: ${{ steps.set-ver.outputs.tdlib_version }}
         run: |
-          echo "TDLib ${OLD_VER} → ${NEW_VER} generated" > tdapi_diff.txt
+          set -euo pipefail
+          echo "TDLib ${OLD_VER} -> ${NEW_VER} generated" > tdapi_diff.txt
 
   publish-and-release:
     needs: [package-and-publish]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       issues: write
@@ -203,24 +259,29 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Get version from file
-        id: get-ver
-        run: |
-          VERSION=$(cat VERSION | tr -d ' \n')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
       - name: Check if publishing secrets are configured
         id: check-secrets
         env:
           SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          GPG_KEY_PASSWORD: ${{ secrets.GPG_KEY_PASSWORD }}
         run: |
-          if [ -n "$SONATYPE_USERNAME" ] && [ -n "$GPG_KEY_ID" ]; then
+          set -euo pipefail
+          MISSING=()
+          [ -n "$SONATYPE_USERNAME" ] || MISSING+=("SONATYPE_USERNAME")
+          [ -n "$SONATYPE_PASSWORD" ] || MISSING+=("SONATYPE_PASSWORD")
+          [ -n "$GPG_SIGNING_KEY" ] || MISSING+=("GPG_SIGNING_KEY")
+          [ -n "$GPG_KEY_ID" ] || MISSING+=("GPG_KEY_ID")
+          [ -n "$GPG_KEY_PASSWORD" ] || MISSING+=("GPG_KEY_PASSWORD")
+
+          if [ "${#MISSING[@]}" -eq 0 ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "All publishing secrets are configured."
+            echo "All 5 publishing secrets are configured."
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Publishing secrets not configured. Skipping publish, release, and version bump steps."
+            echo "::warning::Missing publishing secrets (${MISSING[*]}). Skipping publish, release, and version bump steps."
           fi
 
       - name: Download all ABI artifacts
@@ -235,29 +296,51 @@ jobs:
         if: steps.check-secrets.outputs.available == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: tdlib-android-aar-${{ inputs.new_version || steps.get-ver.outputs.version }}
+          name: tdlib-android-aar-${{ needs.package-and-publish.outputs.tdlib_version }}
           path: release_assets/
 
-      - name: Stage .so files and TdApi.java
+      - name: Verify ABIs and release checksums
         if: steps.check-secrets.outputs.available == 'true'
         run: |
+          set -euo pipefail
+          chmod +x ./scripts/verify-abi-count.sh
+          ./scripts/verify-abi-count.sh downloaded_artifacts/
+          (
+            cd release_assets
+            sha256sum -c checksums.txt
+          )
+
+      - name: Stage .so files and Java sources
+        if: steps.check-secrets.outputs.available == 'true'
+        run: |
+          set -euo pipefail
           for ABI in arm64-v8a armeabi-v7a x86_64 x86; do
             mkdir -p "core/src/main/jniLibs/$ABI"
             cp "downloaded_artifacts/$ABI/libtdjni.so" "core/src/main/jniLibs/$ABI/"
           done
+          sha256sum -c release_assets/so-checksums.txt
+
           mkdir -p core/src/main/java/org/drinkless/tdlib
           cp downloaded_artifacts/java/org/drinkless/tdlib/TdApi.java core/src/main/java/org/drinkless/tdlib/
-          cp downloaded_artifacts/java/org/drinkless/tdlib/Client.java core/src/main/java/org/drinkless/tdlib/ || echo "Client.java not present - using template"
+          cp downloaded_artifacts/java/org/drinkless/tdlib/Client.java core/src/main/java/org/drinkless/tdlib/
+          SIZE=$(stat -c%s core/src/main/java/org/drinkless/tdlib/TdApi.java)
+          if [ "$SIZE" -lt 100000 ]; then
+            echo "ERROR: TdApi.java is too small (${SIZE} bytes) — likely incomplete" >&2
+            exit 1
+          fi
 
-      - name: Compute and apply bumped version
-        id: bump-version
+      - name: Apply release wrapper version
         if: steps.check-secrets.outputs.available == 'true'
+        env:
+          WRAPPER: ${{ needs.package-and-publish.outputs.wrapper_version }}
         run: |
-          WRAPPER=$(cat VERSION | tr -d ' \n')
-          BUMPED=$(echo "$WRAPPER" | awk -F. '{print $1"."$2"."$3+1}')
-          echo "$BUMPED" > VERSION
-          echo "bumped_version=$BUMPED" >> "$GITHUB_OUTPUT"
-          echo "Bumped wrapper version: $WRAPPER -> $BUMPED"
+          set -euo pipefail
+          if ! [[ "$WRAPPER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid wrapper version '$WRAPPER' (expected X.Y.Z)" >&2
+            exit 1
+          fi
+          echo "$WRAPPER" > VERSION
+          echo "Using release wrapper version: $WRAPPER"
 
       - name: Restore Gradle Wrapper
         if: steps.check-secrets.outputs.available == 'true'
@@ -272,21 +355,35 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.GPG_KEY_ID }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.GPG_KEY_PASSWORD }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WRAPPER: ${{ needs.package-and-publish.outputs.wrapper_version }}
         run: |
+          set -euo pipefail
           chmod +x gradlew
           BACKOFF=10
           for attempt in 1 2 3 4 5; do
             echo "Publish attempt $attempt"
-            if ./gradlew publishAllPublicationsToMavenCentralRepository; then
+            LOG_FILE=$(mktemp)
+            if ./gradlew publishAllPublicationsToMavenCentralRepository --no-configuration-cache --stacktrace 2>&1 | tee "$LOG_FILE"; then
+              rm -f "$LOG_FILE"
               echo "Published successfully"
               break
             fi
-            if [ "$attempt" -eq 5 ]; then
-              echo "PUBLISH_FAILED after 5 attempts"
-              gh issue create -R AkashPriyadarshii/tdlib-android \
+            if grep -Eqi '(status( code)?[:= ]+401|HTTP/[0-9.]+ 401|Unauthorized|Invalid (username|password|token|credentials)|status( code)?[:= ]+403|HTTP/[0-9.]+ 403|Forbidden|No suitable secret key|Failed to read key|invalid passphrase|wrong passphrase|secret key .* not found)' "$LOG_FILE"; then
+              rm -f "$LOG_FILE"
+              echo "ERROR: Permanent auth/signing failure detected; aborting without retry." >&2
+              gh issue create -R "$GITHUB_REPOSITORY" \
                 --label "bug" \
-                --title "PUBLISH FAILED: TDLib $(cat VERSION)" \
-                --body "Failed to publish after 5 attempts. Check GPG and Sonatype secrets."
+                --title "PUBLISH FAILED (auth/signing): v${WRAPPER}" \
+                --body "Permanent auth or GPG signing failure while publishing v${WRAPPER} to Maven Central. Check GPG and Sonatype secrets."
+              exit 1
+            fi
+            rm -f "$LOG_FILE"
+            if [ "$attempt" -eq 5 ]; then
+              echo "PUBLISH_FAILED after 5 attempts" >&2
+              gh issue create -R "$GITHUB_REPOSITORY" \
+                --label "bug" \
+                --title "PUBLISH FAILED: v${WRAPPER}" \
+                --body "Failed to publish v${WRAPPER} after 5 attempts. Check Maven Central status and secrets."
               exit 1
             fi
             sleep "$BACKOFF"
@@ -297,22 +394,27 @@ jobs:
         if: steps.check-secrets.outputs.available == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TDLIB_VERSION: ${{ inputs.new_version || steps.get-ver.outputs.version }}
-          WRAPPER: ${{ steps.bump-version.outputs.bumped_version }}
+          TDLIB_VERSION: ${{ needs.package-and-publish.outputs.tdlib_version }}
+          WRAPPER: ${{ needs.package-and-publish.outputs.wrapper_version }}
         run: |
+          set -euo pipefail
           if gh release view "v${WRAPPER}" &>/dev/null; then
             echo "Release v${WRAPPER} exists — uploading latest AAR assets"
             gh release upload "v${WRAPPER}" \
               release_assets/core-release.aar \
               release_assets/ktx-release.aar \
-              release_assets/checksums.txt --clobber
+              release_assets/tdlib-java.tar.gz \
+              release_assets/checksums.txt \
+              release_assets/so-checksums.txt --clobber
           else
             gh release create "v${WRAPPER}" \
               --title "TDLib ${TDLIB_VERSION} (wrapper v${WRAPPER})" \
               --notes "Prebuilt TDLib ${TDLIB_VERSION} Android AAR distribution. Boost Software License 1.0." \
               release_assets/core-release.aar \
               release_assets/ktx-release.aar \
-              release_assets/checksums.txt
+              release_assets/tdlib-java.tar.gz \
+              release_assets/checksums.txt \
+              release_assets/so-checksums.txt
           fi
 
       - name: Commit version bump directly to main
@@ -320,9 +422,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SCARF_API_TOKEN: ${{ secrets.SCARF_API_TOKEN }}
-          TDLIB_NEW: ${{ inputs.new_version || steps.get-ver.outputs.version }}
-          BUMPED: ${{ steps.bump-version.outputs.bumped_version }}
+          TDLIB_NEW: ${{ needs.package-and-publish.outputs.tdlib_version }}
+          WRAPPER: ${{ needs.package-and-publish.outputs.wrapper_version }}
         run: |
+          set -euo pipefail
           git config user.name "tdlib-android-bot"
           git config user.email "bot@tdlib-android.github.io"
 
@@ -331,27 +434,37 @@ jobs:
           git fetch origin main
           git checkout -B main origin/main
 
-          # Update TDLIB_VERSION file (upstream) and apply precomputed bumped wrapper VERSION
+          # Update TDLIB_VERSION (upstream) and wrapper VERSION
           echo "$TDLIB_NEW" > TDLIB_VERSION
-          echo "$BUMPED" > VERSION
+          echo "$WRAPPER" > VERSION
 
           # Save schema hash
-          UPSTREAM_HASH=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
+          if UPSTREAM_HASH=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/tdlib/td/commits?path=td/generate/scheme/td_api.tl&per_page=1" \
-            | jq -r '.[0].sha' || echo "")
-          if [ -n "$UPSTREAM_HASH" ] && [ "$UPSTREAM_HASH" != "null" ]; then
-            echo "$UPSTREAM_HASH" > .tdl_schema_hash
+            | jq -r '.[0].sha'); then
+            if [ -n "$UPSTREAM_HASH" ] && [ "$UPSTREAM_HASH" != "null" ]; then
+              echo "$UPSTREAM_HASH" > .tdl_schema_hash
+            else
+              echo "::warning::Upstream schema hash returned empty/null; keeping existing .tdl_schema_hash"
+            fi
+          else
+            echo "::warning::Failed to fetch upstream schema hash; keeping existing .tdl_schema_hash"
           fi
 
-          # Update README
-          sed -i "s/TDLib-[0-9.]*/TDLib-${TDLIB_NEW}/" README.md || true
+          # Update README Gradle coordinates
+          sed -i -E "s/(io\.github\.tdlib-android:(core|ktx):)[0-9]+\.[0-9]+\.[0-9]+/\1${WRAPPER}/g" README.md
 
-          # Regenerate dynamic banner and download metrics with new version
-          python scripts/generate_downloads_chart.py || true
+          # Regenerate dynamic banner/download metrics and sync docs literals
+          if ! python3 scripts/generate_downloads_chart.py; then
+            echo "::warning::generate_downloads_chart.py failed; proceeding to commit release version bump"
+          fi
+          if ! python3 scripts/sync_docs_literals.py; then
+            echo "::warning::sync_docs_literals.py failed; check update-metrics.yml"
+          fi
 
-          git add TDLIB_VERSION VERSION .tdl_schema_hash README.md docs/banner.svg docs/downloads-chart.svg docs/downloads-badge.json
+          git add -- TDLIB_VERSION VERSION .tdl_schema_hash README.md docs/
           if ! git diff-index --quiet HEAD; then
-            git commit -m "chore: release TDLib ${TDLIB_NEW} wrapper v${BUMPED} [skip ci]"
+            git commit -m "chore: release TDLib ${TDLIB_NEW} wrapper v${WRAPPER} [skip ci]"
             git push origin main
           else
             echo "No changes to commit."
@@ -361,10 +474,13 @@ jobs:
         id: set-publish-status
         env:
           SECRETS_AVAILABLE: ${{ steps.check-secrets.outputs.available }}
+          WRAPPER: ${{ needs.package-and-publish.outputs.wrapper_version }}
         run: |
+          set -euo pipefail
           if [ "$SECRETS_AVAILABLE" = "true" ]; then
             echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "wrapper_version=$WRAPPER" >> "$GITHUB_OUTPUT"
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "wrapper_version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
           fi
-          echo "wrapper_version=$(cat VERSION | tr -d ' \n')" >> "$GITHUB_OUTPUT"

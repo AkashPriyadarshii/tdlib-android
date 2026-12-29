@@ -30,8 +30,7 @@ android {
 }
 
 dependencies {
-    compileOnly("androidx.annotation:annotation:1.8.0")
-    api(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
+    compileOnly(libs.androidx.annotation)
 }
 
 mavenPublishing {
@@ -40,7 +39,9 @@ mavenPublishing {
     coordinates(
         groupId = "io.github.tdlib-android",
         artifactId = "core",
-        version = File(rootDir, "VERSION").readText().trim()
+        version = providers.fileContents(
+            rootProject.layout.projectDirectory.file("VERSION")
+        ).asText.get().trim()
     )
     pom {
         name.set("tdlib-android-core")

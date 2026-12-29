@@ -9,15 +9,10 @@ on:
       - 'gradle.properties'
       - 'gradle/**'
       - 'scripts/**'
+      - 'docker/**'
+      - 'docs/**'
       - '.github/workflows/**'
   pull_request:
-    paths:
-      - '*.gradle.kts'
-      - '*/build.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/**'
-      - 'scripts/**'
-      - '.github/workflows/**'
   workflow_dispatch:
 
 concurrency:
@@ -30,8 +25,11 @@ permissions:
 jobs:
   preflight:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v5
         with:
@@ -42,12 +40,26 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Syntax-check shell scripts
+      - name: Syntax-check shell and Python scripts
         run: |
           set -euo pipefail
-          for s in scripts/*.sh; do
-            bash -n "$s"
-          done
+          bash -n scripts/*.sh docker/*.sh
+          python3 -m py_compile scripts/*.py
+
+      - name: Validate workflows with actionlint (if installed)
+        run: |
+          set -euo pipefail
+          if command -v actionlint >/dev/null 2>&1; then
+            actionlint -color=false
+          else
+            echo "::notice::actionlint not installed on runner; skipping workflow lint"
+          fi
+
+      - name: Run agent readiness and local negotiation checks
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-agent-readiness.py
+          python3 scripts/test-local-negotiation.py
 
       - name: Verify Gradle configuration
         run: |

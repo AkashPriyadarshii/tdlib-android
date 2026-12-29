@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to publish (matches GitHub Release tag)"
+        description: "Version to publish (matches GitHub Release tag, X.Y.Z)"
         required: true
         default: "0.1.0"
 
@@ -19,9 +19,38 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate version and publishing secrets
+        env:
+          TAG_VERSION: ${{ inputs.version }}
+          SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+          SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          GPG_KEY_PASSWORD: ${{ secrets.GPG_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid version '$TAG_VERSION' (expected semver X.Y.Z)" >&2
+            exit 1
+          fi
+          MISSING=()
+          [ -n "$SONATYPE_USERNAME" ] || MISSING+=("SONATYPE_USERNAME")
+          [ -n "$SONATYPE_PASSWORD" ] || MISSING+=("SONATYPE_PASSWORD")
+          [ -n "$GPG_SIGNING_KEY" ] || MISSING+=("GPG_SIGNING_KEY")
+          [ -n "$GPG_KEY_ID" ] || MISSING+=("GPG_KEY_ID")
+          [ -n "$GPG_KEY_PASSWORD" ] || MISSING+=("GPG_KEY_PASSWORD")
+          if [ "${#MISSING[@]}" -ne 0 ]; then
+            echo "ERROR: Missing required secrets: ${MISSING[*]}" >&2
+            exit 1
+          fi
+          echo "Validated version v${TAG_VERSION} and all 5 publishing secrets."
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -34,59 +63,79 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Download existing release assets
+      - name: Download and verify release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           TAG_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           echo "=== Downloading release assets for v${TAG_VERSION} ==="
           mkdir -p release_download
           gh release download "v${TAG_VERSION}" \
-            -R "${{ github.repository }}" \
+            -R "$REPO" \
             -p "core-release.aar" \
             -p "ktx-release.aar" \
+            -p "tdlib-java.tar.gz" \
             -p "checksums.txt" \
             -D release_download
 
           ls -lh release_download/
 
+          if [ ! -f release_download/tdlib-java.tar.gz ]; then
+            echo "ERROR: Release v${TAG_VERSION} is missing tdlib-java.tar.gz; trigger build.yml workflow_dispatch to rebuild and publish cleanly." >&2
+            exit 1
+          fi
+
+          (
+            cd release_download
+            sha256sum -c checksums.txt
+          )
+
       - name: Extract prebuilt native libraries and Java sources
         run: |
           set -euo pipefail
-          echo "=== Extracting .so files and Java classes ==="
-          mkdir -p /tmp/core_extract
-          unzip -q release_download/core-release.aar -d /tmp/core_extract
+          TMP_DIR=$(mktemp -d)
+          trap 'rm -rf "$TMP_DIR"' EXIT
+
+          echo "=== Extracting .so files and verifying AAR classes ==="
+          mkdir -p "$TMP_DIR/core_extract" "$TMP_DIR/classes_extract"
+          unzip -q release_download/core-release.aar -d "$TMP_DIR/core_extract"
 
           # 1. Stage .so files for all 4 ABIs into core/src/main/jniLibs/
           for ABI in arm64-v8a armeabi-v7a x86_64 x86; do
             mkdir -p "core/src/main/jniLibs/$ABI"
-            if [ -f "/tmp/core_extract/jni/$ABI/libtdjni.so" ]; then
-              cp "/tmp/core_extract/jni/$ABI/libtdjni.so" "core/src/main/jniLibs/$ABI/"
+            if [ -f "$TMP_DIR/core_extract/jni/$ABI/libtdjni.so" ]; then
+              cp "$TMP_DIR/core_extract/jni/$ABI/libtdjni.so" "core/src/main/jniLibs/$ABI/"
             else
-              echo "ERROR: Missing libtdjni.so for ABI $ABI in core-release.aar"
+              echo "ERROR: Missing libtdjni.so for ABI $ABI in core-release.aar" >&2
               exit 1
             fi
           done
 
-          # 2. Extract classes.jar from core to get compiled class files
-          mkdir -p /tmp/classes_extract
-          unzip -q /tmp/core_extract/classes.jar -d /tmp/classes_extract
-
-          # Verify TdApi and Client classes exist
-          if [ ! -f /tmp/classes_extract/org/drinkless/tdlib/TdApi.class ]; then
-            echo "ERROR: TdApi.class missing from core-release.aar classes.jar"
+          # 2. Verify TdApi and Client classes exist in core-release.aar classes.jar
+          unzip -q "$TMP_DIR/core_extract/classes.jar" -d "$TMP_DIR/classes_extract"
+          if [ ! -f "$TMP_DIR/classes_extract/org/drinkless/tdlib/TdApi.class" ]; then
+            echo "ERROR: TdApi.class missing from core-release.aar classes.jar" >&2
             exit 1
           fi
-          if [ ! -f /tmp/classes_extract/org/drinkless/tdlib/Client.class ]; then
-            echo "ERROR: Client.class missing from core-release.aar classes.jar"
+          if [ ! -f "$TMP_DIR/classes_extract/org/drinkless/tdlib/Client.class" ]; then
+            echo "ERROR: Client.class missing from core-release.aar classes.jar" >&2
             exit 1
           fi
 
-          # 3. Add classes.jar as a local jar dependency for core and ktx
-          mkdir -p core/libs ktx/libs
-          cp /tmp/core_extract/classes.jar core/libs/tdlib-classes.jar
-          cp /tmp/core_extract/classes.jar ktx/libs/tdlib-classes.jar
+          # 3. Extract Java sources into :core so Maven POM and AAR stay clean
+          mkdir -p core/src/main/java
+          tar -xzf release_download/tdlib-java.tar.gz --no-same-owner -C core/src/main/java
+          if [ ! -f core/src/main/java/org/drinkless/tdlib/Client.java ]; then
+            echo "ERROR: Client.java missing from tdlib-java.tar.gz" >&2
+            exit 1
+          fi
+          SIZE=$(stat -c%s core/src/main/java/org/drinkless/tdlib/TdApi.java)
+          if [ "$SIZE" -lt 100000 ]; then
+            echo "ERROR: TdApi.java is too small (${SIZE} bytes) — likely incomplete" >&2
+            exit 1
+          fi
 
       - name: Verify 4 ABIs present and valid (readelf)
         run: |
@@ -94,12 +143,20 @@ jobs:
           chmod +x ./scripts/verify-abi-count.sh
           ./scripts/verify-abi-count.sh core/src/main/jniLibs
 
+      - name: Align VERSION file with requested release tag
+        env:
+          TAG_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          echo "$TAG_VERSION" > VERSION
+
       - name: Restore Gradle Wrapper
         run: gradle wrapper --gradle-version 8.7 --no-daemon
 
       - name: Publish to Maven Central (Sonatype Portal)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           TAG_VERSION: ${{ inputs.version }}
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SONATYPE_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SONATYPE_PASSWORD }}
@@ -114,19 +171,30 @@ jobs:
           BACKOFF=10
           for attempt in 1 2 3 4 5; do
             echo "Publish attempt $attempt"
-            if ./gradlew publishAllPublicationsToMavenCentralRepository --no-configuration-cache --stacktrace; then
+            LOG_FILE=$(mktemp)
+            if ./gradlew publishAllPublicationsToMavenCentralRepository --no-configuration-cache --stacktrace 2>&1 | tee "$LOG_FILE"; then
+              rm -f "$LOG_FILE"
               echo "Published successfully to Maven Central"
               break
             fi
-            if [ $attempt -eq 5 ]; then
-              echo "PUBLISH FAILED after 5 attempts"
-              gh issue create -R "${{ github.repository }}" \
+            if grep -Eqi '(status( code)?[:= ]+401|HTTP/[0-9.]+ 401|Unauthorized|Invalid (username|password|token|credentials)|status( code)?[:= ]+403|HTTP/[0-9.]+ 403|Forbidden|No suitable secret key|Failed to read key|invalid passphrase|wrong passphrase|secret key .* not found)' "$LOG_FILE"; then
+              rm -f "$LOG_FILE"
+              echo "ERROR: Permanent auth/signing failure detected; aborting without retry." >&2
+              gh issue create -R "$REPO" \
+                --label "bug" \
+                --title "PUBLISH FAILED (auth/signing): v${TAG_VERSION}" \
+                --body "Permanent auth or GPG signing failure while publishing v${TAG_VERSION} to Maven Central. Check Sonatype credentials and GPG key."
+              exit 1
+            fi
+            rm -f "$LOG_FILE"
+            if [ "$attempt" -eq 5 ]; then
+              echo "PUBLISH FAILED after 5 attempts" >&2
+              gh issue create -R "$REPO" \
                 --label "bug" \
                 --title "PUBLISH FAILED: TDLib ${TAG_VERSION}" \
                 --body "Failed to publish v${TAG_VERSION} to Maven Central. Check Sonatype credentials and GPG key."
               exit 1
             fi
-            sleep $BACKOFF
+            sleep "$BACKOFF"
             BACKOFF=$((BACKOFF * 2))
           done
-
