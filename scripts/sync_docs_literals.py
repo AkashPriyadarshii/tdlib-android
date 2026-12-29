@@ -38,6 +38,7 @@ after every required pattern has matched, so a failure never leaves a
 half-synced tree. Every failure path exits non-zero with a message.
 """
 
+import datetime
 import json
 import re
 import sys
@@ -49,6 +50,7 @@ VERSION_FILE = ROOT / "VERSION"
 TDLIB_VERSION_FILE = ROOT / "TDLIB_VERSION"
 BADGE_FILE = DOCS_DIR / "downloads-badge.json"
 CHART_FILE = DOCS_DIR / "downloads-chart.svg"
+SITEMAP_FILE = DOCS_DIR / "sitemap.xml"
 
 TARGET_SUFFIXES = {".html", ".md", ".txt", ".svg"}
 VERSION_RE = re.compile(r"\d+\.\d+\.\d+")
@@ -232,6 +234,19 @@ def main():
                 f"required pattern {name!r} matched nothing in docs/; "
                 "the docs markup may have changed - update this script"
             )
+
+    # Only bump sitemap.xml <lastmod> when at least one docs/ file changed,
+    # keeping consecutive runs strictly idempotent.
+    if pending_writes and SITEMAP_FILE.is_file():
+        sitemap_orig = SITEMAP_FILE.read_text(encoding="utf-8")
+        today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        sitemap_new = re.sub(
+            r"(<lastmod>)\d{4}-\d{2}-\d{2}(</lastmod>)",
+            rf"\g<1>{today}\g<2>",
+            sitemap_orig,
+        )
+        if sitemap_new != sitemap_orig:
+            pending_writes[SITEMAP_FILE] = sitemap_new
 
     # Phase 2: write only files whose content actually changed.
     for path, text in pending_writes.items():
