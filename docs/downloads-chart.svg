@@ -26,27 +26,27 @@
 
     <!-- Header Section -->
     <text x="32" y="38" class="header-title">tdlib-android / distribution telemetry</text>
-    <text x="32" y="58" class="header-sub">Combined downloads across Maven Central via Scarf (46,152) and GitHub Releases (1,472)</text>
+    <text x="32" y="58" class="header-sub">Combined downloads across Maven Central via Scarf (47,100) and GitHub Releases (1,482)</text>
 
     <!-- Metrics Cards Row -->
     <g transform="translate(32, 76)">
         <!-- Card 1: Total Merged Downloads -->
         <rect x="0" y="0" width="236" height="68" rx="8" class="panel" />
         <text x="16" y="23" class="stat-label">Total downloads (merged)</text>
-        <text x="16" y="50" class="stat-val-ac">47,624</text>
-        <text x="112" y="50" class="stat-sub">MC 46,152 + GH 1,472</text>
+        <text x="16" y="50" class="stat-val-ac">48,582</text>
+        <text x="112" y="50" class="stat-sub">MC 47,100 + GH 1,482</text>
 
         <!-- Card 2: Maven Central (Scarf Verified) -->
         <rect x="256" y="0" width="244" height="68" rx="8" class="panel" />
         <text x="272" y="23" class="stat-label">Maven Central (Scarf)</text>
-        <text x="272" y="50" class="stat-val">46,152</text>
+        <text x="272" y="50" class="stat-val">47,100</text>
         <text x="372" y="50" class="stat-sub">2600 sources</text>
 
         <!-- Card 3: GitHub Releases AARs -->
         <rect x="520" y="0" width="236" height="68" rx="8" class="panel" />
         <text x="536" y="23" class="stat-label">GitHub direct AARs</text>
-        <text x="536" y="50" class="stat-val">1,472</text>
-        <text x="614" y="50" class="stat-sub">4 ABIs · 1164 core</text>
+        <text x="536" y="50" class="stat-val">1,482</text>
+        <text x="614" y="50" class="stat-sub">4 ABIs · 1172 core</text>
     </g>
 
     <!-- Section 1: Maven Central Packages -->
@@ -59,7 +59,7 @@
             <text x="32" y="34" class="meta">Maven Central</text>
             <rect x="150" y="8" width="440" height="24" rx="5" fill="#EFEBDF" stroke="#DCD7C6" stroke-width="1" />
             <rect x="150" y="8" width="440" height="24" rx="5" fill="#0F7B45" />
-            <text x="604" y="25" class="bar-val">39,692 dl</text>
+            <text x="604" y="25" class="bar-val">40,498 dl</text>
             <text x="690" y="24" class="breakdown">4 ABIs embedded</text>
         </g>
         
@@ -68,7 +68,7 @@
             <text x="32" y="34" class="meta">Maven Central</text>
             <rect x="150" y="8" width="440" height="24" rx="5" fill="#EFEBDF" stroke="#DCD7C6" stroke-width="1" />
             <rect x="150" y="8" width="71" height="24" rx="5" fill="#0B6136" />
-            <text x="235" y="25" class="bar-val">6,460 dl</text>
+            <text x="235" y="25" class="bar-val">6,602 dl</text>
             <text x="690" y="24" class="breakdown">coroutines wrapper</text>
         </g>
         
@@ -85,8 +85,8 @@
             <rect x="150" y="8" width="440" height="24" rx="5" fill="#EFEBDF" stroke="#DCD7C6" stroke-width="1" />
             <rect x="150" y="8" width="5" height="24" rx="5" fill="#0F7B45" />
             <rect x="155" y="8" width="3" height="24" rx="2" fill="#454A3D" />
-            <text x="172" y="25" class="bar-val">51 dl</text>
-            <text x="690" y="24" class="breakdown">core: 33 | ktx: 4</text>
+            <text x="172" y="25" class="bar-val">61 dl</text>
+            <text x="690" y="24" class="breakdown">core: 41 | ktx: 5</text>
         </g>
         
         <g class="row" transform="translate(0, 396)">
@@ -153,5 +153,5 @@
 
     <!-- Footer -->
     <line x1="0" y1="724" x2="820" y2="724" class="rule" />
-    <text x="32" y="748" class="footer-note">Sources: Maven Central (io.github.tdlib-android via Scarf) + GitHub Releases  ·  Updated 2026-12-31 15:09 UTC</text>
+    <text x="32" y="748" class="footer-note">Sources: Maven Central (io.github.tdlib-android via Scarf) + GitHub Releases  ·  Updated 2027-01-01 15:40 UTC</text>
 </svg>
